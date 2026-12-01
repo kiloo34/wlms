@@ -57,6 +57,7 @@ final class UpdateIssueHttpRequest extends FormRequest
             'sprint_id' => ['nullable', 'uuid'],
             'original_estimate_seconds' => ['nullable', 'integer', 'min:0'],
             'remaining_estimate_seconds' => ['nullable', 'integer', 'min:0'],
+            'issued_date' => ['nullable', 'date'],
             'start_date' => ['nullable', 'date'],
             'due_date' => ['nullable', 'date', 'after_or_equal:start_date'],
             'duration_days' => ['nullable', 'integer', 'min:1', 'max:3650'],

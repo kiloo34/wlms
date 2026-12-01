@@ -37,6 +37,7 @@ final class CreateProjectHttpRequest extends FormRequest
             'description' => ['nullable', 'string'],
             'lead_id' => ['nullable', 'exists:users,id'],
             'priority_id' => ['nullable', 'uuid', 'exists:priorities,id'],
+            'issued_date' => ['nullable', 'date'],
             'start_date' => ['nullable', 'date'],
             'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
             // Durasi (hari kalender, inklusif). Dipakai bila end_date kosong.

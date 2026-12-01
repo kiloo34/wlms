@@ -20,5 +20,7 @@ final class UpdateProjectInput
         public readonly bool $scheduleProvided = false,
         public readonly ?string $startDate = null,
         public readonly ?string $endDate = null,
+        public readonly bool $issuedDateProvided = false,
+        public readonly ?string $issuedDate = null,
     ) {}
 }

@@ -94,6 +94,9 @@ final class IssueController
         $v = $request->validated();
 
         $startDate = isset($v['start_date']) && $v['start_date'] !== '' ? (string) $v['start_date'] : null;
+        $issuedDate = ! empty($v['issued_date'])
+            ? WorkSchedule::toDateString((string) $v['issued_date'])
+            : now()->toDateString();
 
         // Prioritas penentuan tanggal selesai: input eksplisit > mulai + durasi > SLA prioritas.
         $dueDate = ! empty($v['due_date'])
@@ -116,6 +119,7 @@ final class IssueController
             dueDate: $dueDate,
             parentId: $v['parent_id'] ?? null,
             workType: (string) ($v['work_type'] ?? WorkType::DEFAULT->value),
+            issuedDate: $issuedDate,
         ));
 
         // Load eloquent model to return with Resource
@@ -200,6 +204,9 @@ final class IssueController
             'sprint_id' => $v['sprint_id'] ?? null,
             'original_estimate_seconds' => $v['original_estimate_seconds'] ?? null,
             'remaining_estimate_seconds' => array_key_exists('remaining_estimate_seconds', $v) ? $v['remaining_estimate_seconds'] : $issueModel->remaining_estimate_seconds,
+            'issued_date' => array_key_exists('issued_date', $v)
+                ? WorkSchedule::toDateString($v['issued_date'] !== null ? (string) $v['issued_date'] : null)
+                : $issueModel->issued_date,
             'start_date' => array_key_exists('start_date', $v) ? $v['start_date'] : $issueModel->start_date,
             'due_date' => $dueDate,
             'parent_id' => array_key_exists('parent_id', $v) ? $v['parent_id'] : $issueModel->parent_id,

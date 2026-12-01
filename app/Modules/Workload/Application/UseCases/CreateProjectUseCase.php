@@ -43,6 +43,7 @@ final class CreateProjectUseCase
             $input->priorityId ? new PriorityId($input->priorityId) : null,
             $input->startDate,
             $input->endDate,
+            $input->issuedDate ?? date('Y-m-d'),
         );
 
         $this->repository->save($project);

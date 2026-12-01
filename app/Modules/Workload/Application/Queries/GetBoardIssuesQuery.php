@@ -81,6 +81,9 @@ final class GetBoardIssuesQuery
                 'priority_id' => $issue->priority_id,
                 'issue_type_id' => $issue->issue_type_id,
                 'work_type' => $issue->work_type ?: 'project',
+                'issued_date' => $issue->issued_date
+                    ? Carbon::parse($issue->issued_date)->format('Y-m-d')
+                    : ($issue->created_at ? Carbon::parse($issue->created_at)->format('Y-m-d') : null),
                 'start_date' => $issue->start_date ? Carbon::parse($issue->start_date)->format('Y-m-d') : null,
                 'due_date' => $issue->due_date ? Carbon::parse($issue->due_date)->format('Y-m-d') : null,
                 'is_overdue' => $issue->due_date !== null

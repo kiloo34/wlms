@@ -11,6 +11,7 @@ export interface Project {
     priority_id?: string | null;
     total_issues_count?: number;
     completed_issues_count?: number;
+    issued_date?: string | null;
     start_date?: string | null;
     end_date?: string | null;
     duration_days?: number | null;
@@ -31,6 +32,7 @@ export interface CreateProjectPayload {
     name: string;
     description?: string;
     lead_id?: number | string | null;
+    issued_date?: string | null;
     start_date?: string | null;
     end_date?: string | null;
 }
@@ -41,6 +43,7 @@ export interface UpdateProjectPayload {
     name?: string;
     description?: string;
     lead_id?: number | string | null;
+    issued_date?: string | null;
     start_date?: string | null;
     end_date?: string | null;
 }
