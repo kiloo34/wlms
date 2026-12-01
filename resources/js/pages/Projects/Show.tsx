@@ -15,6 +15,7 @@ import { index as projectsIndex } from '@/routes/projects';
 import { PriorityBadge } from '@/components/PriorityBadge';
 import { useTranslate } from '@/hooks/useTranslate';
 import { useIconSize } from '@/hooks/use-appearance';
+import { useRealtimeProjectBoard } from '@/hooks/useRealtimeProjectBoard';
 
 interface LookupItem {
     id: string;
@@ -62,6 +63,7 @@ const getProjectAvatarColor = (name: string) => {
 export default function ProjectShow({ project, lookups }: ProjectShowProps) {
     const { t } = useTranslate();
     const { iconSize } = useIconSize();
+    useRealtimeProjectBoard(project.id);
     const avatarColor = getProjectAvatarColor(project.name);
 
     const avatarSizeClass =
