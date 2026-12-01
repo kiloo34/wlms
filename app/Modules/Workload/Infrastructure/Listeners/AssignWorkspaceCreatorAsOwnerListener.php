@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Workload\Infrastructure\Listeners;
 
 use App\Modules\Workload\Domain\Events\WorkspaceCreated;
+use App\Shared\Presentation\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -64,6 +65,8 @@ final class AssignWorkspaceCreatorAsOwnerListener
                         'updated_at' => now(),
                     ]);
                 }
+
+                HandleInertiaRequests::forgetUserPermissions($event->actorId);
             }
         }
     }

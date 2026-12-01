@@ -12,6 +12,7 @@ use App\Modules\Workload\Infrastructure\Persistence\Eloquent\Models\StatusModel;
 use App\Modules\Workload\Infrastructure\Persistence\Eloquent\Models\WorkflowModel;
 use App\Modules\Workload\Infrastructure\Persistence\Eloquent\Models\WorkflowTransitionModel;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Pragmatic CQRS: Query khusus untuk mengambil master data (lookups)
@@ -24,11 +25,19 @@ final class GetProjectLookupsQuery
      */
     public function getLookupsForProject(string $workspaceId, ?string $workflowId, ?string $projectId = null): array
     {
-        $issueTypes = IssueTypeModel::select('id', 'name', 'slug', 'icon', 'color')->get();
-        $priorities = PriorityModel::select('id', 'name', 'slug', 'level', 'icon', 'color')
-            ->where('is_active', true)
-            ->orderBy('level')
-            ->get();
+        $issueTypes = Cache::remember(
+            'lookups:issue_types',
+            3600,
+            static fn () => IssueTypeModel::select('id', 'name', 'slug', 'icon', 'color')->get()
+        );
+        $priorities = Cache::remember(
+            'lookups:priorities',
+            3600,
+            static fn () => PriorityModel::select('id', 'name', 'slug', 'level', 'icon', 'color')
+                ->where('is_active', true)
+                ->orderBy('level')
+                ->get()
+        );
 
         if (! $workflowId) {
             $defaultWorkflow = WorkflowModel::where('is_default', true)->first();
@@ -52,7 +61,11 @@ final class GetProjectLookupsQuery
         if (! empty($statusIds)) {
             $statuses = StatusModel::select('id', 'name', 'category', 'slug', 'color')->whereIn('id', $statusIds)->get();
         } else {
-            $statuses = StatusModel::select('id', 'name', 'category', 'slug', 'color')->get();
+            $statuses = Cache::remember(
+                'lookups:statuses',
+                3600,
+                static fn () => StatusModel::select('id', 'name', 'category', 'slug', 'color')->get()
+            );
         }
 
         $users = UserModel::select('users.id', 'users.name')
@@ -79,11 +92,16 @@ final class GetProjectLookupsQuery
      */
     public function getPrioritiesOnly(): array
     {
-        return [
-            'priorities' => PriorityModel::select('id', 'name', 'slug', 'level', 'icon', 'color')
+        /** @var Collection<int, PriorityModel> $priorities */
+        $priorities = Cache::remember(
+            'lookups:priorities',
+            3600,
+            static fn () => PriorityModel::select('id', 'name', 'slug', 'level', 'icon', 'color')
                 ->where('is_active', true)
                 ->orderBy('level')
-                ->get(),
-        ];
+                ->get()
+        );
+
+        return ['priorities' => $priorities];
     }
 }

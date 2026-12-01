@@ -22,11 +22,34 @@ final class ImportProjectsJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
+    public int $tries = 3;
+
+    public int $timeout = 120;
+
+    /**
+     * @return list<int>
+     */
+    public function backoff(): array
+    {
+        return [30, 120];
+    }
+
     public function __construct(
         public readonly string $filePath,
         public readonly string $workspaceId,
         public readonly ?string $importLogId = null
     ) {}
+
+    public function failed(\Throwable $e): void
+    {
+        if ($this->importLogId) {
+            DB::table('import_logs')->where('id', $this->importLogId)->update([
+                'status' => 'FAILED',
+                'errors' => json_encode([$e->getMessage()]),
+                'updated_at' => now(),
+            ]);
+        }
+    }
 
     public function handle(ImportProjectsUseCase $useCase): void
     {
