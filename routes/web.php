@@ -90,6 +90,8 @@ Route::middleware(['auth'])->group(function () {
         Route::redirect('/admin/docs', '/settings/docs');
 
         Route::get('/admin/import-workload', [ImportWorkloadController::class, 'index'])->name('admin.import-workload.index');
-        Route::post('/admin/import-workload', [ImportWorkloadController::class, 'store'])->name('admin.import-workload.store');
+        Route::post('/admin/import-workload', [ImportWorkloadController::class, 'store'])
+            ->middleware('throttle:imports')
+            ->name('admin.import-workload.store');
     });
 });

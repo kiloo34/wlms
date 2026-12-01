@@ -2,13 +2,17 @@
 
 namespace App\Providers;
 
+use App\Modules\Workload\Application\Services\WorkloadAccessChecker;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -30,6 +34,10 @@ class AppServiceProvider extends ServiceProvider
     {
         Model::preventLazyLoading(! app()->isProduction());
         $this->configureDefaults();
+
+        $this->app->terminating(static function (): void {
+            WorkloadAccessChecker::flushRequestCache();
+        });
     }
 
     /**
@@ -68,5 +76,39 @@ class AppServiceProvider extends ServiceProvider
 
             return Limit::perMinute(300)->by($request->user()?->id ?: $request->ip());
         });
+
+        RateLimiter::for('exports', function (Request $request) {
+            if (app()->environment('local')) {
+                return Limit::none();
+            }
+
+            return Limit::perMinute(6)->by($request->user()?->id ?: $request->ip());
+        });
+
+        RateLimiter::for('imports', function (Request $request) {
+            if (app()->environment('local')) {
+                return Limit::none();
+            }
+
+            return Limit::perMinute(3)->by($request->user()?->id ?: $request->ip());
+        });
+
+        RateLimiter::for('search', function (Request $request) {
+            if (app()->environment('local')) {
+                return Limit::none();
+            }
+
+            return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
+        });
+
+        if (! app()->environment('testing')) {
+            DB::whenQueryingForLongerThan(500, function (Connection $connection, QueryExecuted $event): void {
+                Log::warning('Slow query detected', [
+                    'connection' => $connection->getName(),
+                    'time_ms' => $event->time,
+                    'sql' => $event->sql,
+                ]);
+            });
+        }
     }
 }

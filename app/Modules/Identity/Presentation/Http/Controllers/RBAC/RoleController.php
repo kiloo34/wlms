@@ -5,6 +5,7 @@ namespace App\Modules\Identity\Presentation\Http\Controllers\RBAC;
 use App\Modules\Identity\Application\UseCases\RBAC\UpdateRoleMenusCommand;
 use App\Modules\Identity\Application\UseCases\RBAC\UpdateRolePermissionsCommand;
 use App\Modules\Identity\Infrastructure\Persistence\Eloquent\Models\RoleModel;
+use App\Shared\Presentation\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -82,6 +83,8 @@ class RoleController extends Controller
             $role->delete();
         });
 
+        HandleInertiaRequests::bumpGlobalPermissionsVersion();
+
         return response()->json(null, 204);
     }
 
@@ -94,6 +97,8 @@ class RoleController extends Controller
             ]);
 
             $command->execute($id, $validated['permission_ids']);
+            HandleInertiaRequests::bumpGlobalPermissionsVersion();
+            HandleInertiaRequests::bumpGlobalPermissionsVersion();
 
             return response()->json(['message' => 'Permissions synced successfully']);
         } catch (ValidationException $e) {
@@ -114,6 +119,8 @@ class RoleController extends Controller
             ]);
 
             $command->execute($id, $validated['menu_ids']);
+            HandleInertiaRequests::bumpGlobalPermissionsVersion();
+            HandleInertiaRequests::bumpGlobalPermissionsVersion();
 
             return response()->json(['message' => 'Menus synced successfully']);
         } catch (ValidationException $e) {

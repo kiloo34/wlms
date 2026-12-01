@@ -8,6 +8,7 @@ use App\Modules\Workload\Application\DTOs\StatusDTO;
 use App\Modules\Workload\Domain\Entities\Status;
 use App\Modules\Workload\Domain\Repositories\StatusRepositoryInterface;
 use App\Modules\Workload\Domain\ValueObjects\StatusId;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -17,7 +18,7 @@ final class ManageStatusUseCase
 
     public function create(StatusDTO $dto): Status
     {
-        return DB::transaction(function () use ($dto) {
+        $status = DB::transaction(function () use ($dto) {
             $status = Status::create(
                 new StatusId((string) Str::uuid()),
                 $dto->name,
@@ -29,11 +30,15 @@ final class ManageStatusUseCase
 
             return $status;
         });
+
+        Cache::forget('lookups:statuses');
+
+        return $status;
     }
 
     public function update(string $id, StatusDTO $dto): Status
     {
-        return DB::transaction(function () use ($id, $dto) {
+        $status = DB::transaction(function () use ($id, $dto) {
             $status = $this->repository->findById(new StatusId($id));
             if (! $status) {
                 throw new \Exception('Status not found');
@@ -44,6 +49,10 @@ final class ManageStatusUseCase
 
             return $status;
         });
+
+        Cache::forget('lookups:statuses');
+
+        return $status;
     }
 
     public function delete(string $id): void
@@ -51,6 +60,8 @@ final class ManageStatusUseCase
         DB::transaction(function () use ($id) {
             $this->repository->delete(new StatusId($id));
         });
+
+        Cache::forget('lookups:statuses');
     }
 
     /**

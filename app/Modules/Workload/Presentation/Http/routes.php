@@ -59,7 +59,7 @@ Route::middleware(['auth:sanctum'])->prefix('settings')->group(function () {
 });
 
 Route::middleware(['auth:sanctum'])->group(function () {
-    Route::get('/search', GlobalSearchController::class);
+    Route::get('/search', GlobalSearchController::class)->middleware('throttle:search');
     Route::get('/people', PeopleDirectoryController::class);
     Route::get('/references', [ReferenceController::class, 'index']);
     Route::get('/references/{type}/{id}', [ReferenceController::class, 'show'])
@@ -76,8 +76,8 @@ Route::middleware(['auth:sanctum'])->prefix('workspaces')->group(function () {
     Route::delete('/{id}', ArchiveWorkspaceController::class);
     Route::get('/{workspaceId}/projects', GetProjectsController::class);
     Route::get('/{workspaceId}/issues', GetWorkspaceIssuesController::class);
-    Route::get('/{workspaceId}/issues/export', [ExportIssuesController::class, 'exportWorkspace']);
-    Route::get('/{workspaceId}/timesheets/export', [ExportTimesheetController::class, 'exportWorkspace']);
+    Route::get('/{workspaceId}/issues/export', [ExportIssuesController::class, 'exportWorkspace'])->middleware('throttle:exports');
+    Route::get('/{workspaceId}/timesheets/export', [ExportTimesheetController::class, 'exportWorkspace'])->middleware('throttle:exports');
     Route::get('/{id}/analytics', GetWorkspaceAnalyticsController::class);
     Route::get('/{id}/availability', GetWorkspaceAvailabilityController::class);
     Route::get('/{id}/settings', [WorkloadSettingsController::class, 'showWorkspace']);
@@ -98,8 +98,8 @@ Route::middleware(['auth:sanctum'])->prefix('projects')->group(function () {
     Route::get('/{id}/board', GetBoardController::class);
     Route::get('/{id}/backlog', GetBacklogController::class);
     Route::get('/{project_id}/issues', [IssueController::class, 'index']);
-    Route::get('/{projectId}/issues/export', [ExportIssuesController::class, 'exportProject']);
-    Route::get('/{projectId}/timesheets/export', [ExportTimesheetController::class, 'exportProject']);
+    Route::get('/{projectId}/issues/export', [ExportIssuesController::class, 'exportProject'])->middleware('throttle:exports');
+    Route::get('/{projectId}/timesheets/export', [ExportTimesheetController::class, 'exportProject'])->middleware('throttle:exports');
     Route::get('/{projectId}/issues/similar', [IssueLinkController::class, 'similar']);
     Route::post('/{project_id}/issues', [IssueController::class, 'store']);
     Route::get('/{project_id}/activity', [ProjectActivityController::class, 'index']);
