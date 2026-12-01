@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Workload\Presentation\Http\Controllers;
 
 use App\Modules\Identity\Infrastructure\Persistence\Eloquent\Models\UserModel;
+use App\Modules\Workload\Application\Queries\IssueLinkQuery;
 use App\Modules\Workload\Application\Services\WorkloadAccessChecker;
 use App\Modules\Workload\Infrastructure\Config\WorkloadSettings;
 use App\Modules\Workload\Infrastructure\Persistence\Eloquent\Models\IssueLinkModel;
@@ -12,8 +13,6 @@ use App\Modules\Workload\Infrastructure\Persistence\Eloquent\Models\IssueModel;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 final class IssueLinkController
@@ -21,6 +20,10 @@ final class IssueLinkController
     private const TYPES = ['BLOCKS', 'IS_BLOCKED_BY', 'RELATES_TO', 'DUPLICATES'];
 
     private const STOPWORDS = ['dan', 'di', 'ke', 'dari', 'yang', 'untuk', 'pada', 'saat', 'tidak', 'bisa', 'the', 'and', 'for', 'with', 'dengan', 'atau', 'ini', 'itu', 'are', 'not', 'can', 'when', 'from'];
+
+    public function __construct(
+        private readonly IssueLinkQuery $linkQuery,
+    ) {}
 
     public function similar(Request $request, string $projectId): JsonResponse
     {
@@ -33,7 +36,7 @@ final class IssueLinkController
         }
 
         // shortcut: SQL LIKE candidate limit 200 + PHP Jaccard/similar_text in controller; extract to domain service + pg_trgm/FTS when project > 5,000 issues or reused outside IssueLinkController
-        $key = (string) DB::table('projects')->where('id', $projectId)->value('key');
+        $key = $this->linkQuery->findProjectKey($projectId);
         $excludeId = $request->query('exclude_id');
         $excludeId = is_string($excludeId) && $excludeId !== '' ? $excludeId : null;
         $candidates = IssueModel::query()
@@ -107,17 +110,7 @@ final class IssueLinkController
         }
 
         $slug = str_replace('_', '-', strtolower($v['link_type']));
-        $typeId = DB::table('issue_link_types')->where('slug', $slug)->value('id');
-        if (! $typeId) {
-            DB::table('issue_link_types')->insert([
-                'id' => $typeId = (string) Str::uuid(),
-                'name' => Str::headline($slug),
-                'slug' => $slug,
-                'is_active' => true,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-        }
+        $typeId = $this->linkQuery->firstOrCreateLinkTypeId($slug);
 
         $link = IssueLinkModel::create([
             'source_issue_id' => $id,
@@ -172,9 +165,9 @@ final class IssueLinkController
      */
     private function linkItems($links, string $issueId): array
     {
-        $types = DB::table('issue_link_types')->whereIn('id', $links->pluck('link_type_id'))->pluck('slug', 'id');
+        $types = $this->linkQuery->findLinkTypeSlugs($links->pluck('link_type_id'));
         $issues = IssueModel::with('status:id,name,category')->whereIn('id', $links->flatMap(fn ($l) => [$l->source_issue_id, $l->target_issue_id]))->get()->keyBy('id');
-        $keys = DB::table('projects')->whereIn('id', $issues->pluck('project_id'))->pluck('key', 'id');
+        $keys = $this->linkQuery->findProjectKeys($issues->pluck('project_id'));
 
         return $links->map(function (IssueLinkModel $l) use ($issueId, $types, $issues, $keys): ?array {
             $outgoing = (string) $l->source_issue_id === $issueId;
@@ -192,7 +185,7 @@ final class IssueLinkController
     /** @return array<string, mixed> */
     private function issueSummary(IssueModel $i, ?IssueModel $ctx = null, ?string $key = null): array
     {
-        $key ??= (string) DB::table('projects')->where('id', $ctx->project_id ?? $i->project_id)->value('key');
+        $key ??= $this->linkQuery->findProjectKey((string) ($ctx->project_id ?? $i->project_id));
 
         return [
             'id' => $i->id,
@@ -209,7 +202,7 @@ final class IssueLinkController
         $user = $request->user();
         abort_unless($user !== null, 401, 'Unauthenticated.');
 
-        $project = DB::table('projects')->where('id', $projectId)->whereNull('deleted_at')->first(['workspace_id', 'lead_id']);
+        $project = WorkloadAccessChecker::findActiveProjectMeta($projectId);
         abort_unless($project !== null, 404, 'Project not found.');
 
         $workspaceId = (string) $project->workspace_id;

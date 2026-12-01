@@ -4,16 +4,17 @@ declare(strict_types=1);
 
 namespace App\Modules\Workload\Presentation\Http\Controllers;
 
-use App\Modules\Workload\Infrastructure\Persistence\Eloquent\Models\WorkflowModel;
-use App\Modules\Workload\Infrastructure\Persistence\Eloquent\Models\WorkflowTransitionModel;
+use App\Modules\Workload\Application\Queries\ManageWorkflowTransitionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 final class WorkflowTransitionController extends Controller
 {
+    public function __construct(
+        private readonly ManageWorkflowTransitionService $service,
+    ) {}
+
     public function store(Request $request, string $workflowId): JsonResponse
     {
         if (! request()->user()->can('manage-rbac')) {
@@ -25,17 +26,12 @@ final class WorkflowTransitionController extends Controller
             'to_status_id' => ['required', 'uuid'],
         ]);
 
-        $transition = DB::transaction(function () use ($workflowId, $validated) {
-            $workflow = WorkflowModel::findOrFail($workflowId);
-
-            return WorkflowTransitionModel::create([
-                'id' => (string) Str::uuid(),
-                'workflow_id' => $workflow->id,
-                'name' => $validated['name'],
-                'from_status_id' => $validated['from_status_id'],
-                'to_status_id' => $validated['to_status_id'],
-            ]);
-        });
+        $transition = $this->service->create(
+            $workflowId,
+            (string) $validated['name'],
+            $validated['from_status_id'] ?? null,
+            (string) $validated['to_status_id'],
+        );
 
         return response()->json($transition, 201);
     }
@@ -45,13 +41,8 @@ final class WorkflowTransitionController extends Controller
         if (! request()->user()->can('manage-rbac')) {
             abort(403);
         }
-        DB::transaction(function () use ($workflowId, $transitionId) {
-            $transition = WorkflowTransitionModel::where('workflow_id', $workflowId)
-                ->where('id', $transitionId)
-                ->firstOrFail();
 
-            $transition->delete();
-        });
+        $this->service->delete($workflowId, $transitionId);
 
         return response()->json(null, 204);
     }

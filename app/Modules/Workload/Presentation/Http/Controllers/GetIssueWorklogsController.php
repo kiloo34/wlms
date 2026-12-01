@@ -8,15 +8,13 @@ use App\Modules\Workload\Application\Services\WorkloadAccessChecker;
 use App\Modules\Workload\Infrastructure\Persistence\Eloquent\Models\WorklogModel;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 final class GetIssueWorklogsController
 {
     public function __invoke(Request $request, string $id): JsonResponse
     {
         $user = $request->user();
-        $projectId = DB::table('issues')->where('id', $id)->value('project_id');
-        if (! $user || ! $projectId || ! WorkloadAccessChecker::canViewProject($user->id, (string) $projectId)) {
+        if (! $user || ! WorkloadAccessChecker::canViewIssue($user->id, $id)) {
             abort(403, 'Unauthorized.');
         }
 

@@ -5,22 +5,23 @@ declare(strict_types=1);
 namespace App\Modules\Workload\Presentation\Http\Controllers;
 
 use App\Modules\Identity\Infrastructure\Persistence\Eloquent\Models\UserModel;
+use App\Modules\Workload\Application\Queries\GetProjectLookupsQuery;
 use App\Modules\Workload\Application\Services\WorkloadAccessChecker;
 use App\Modules\Workload\Infrastructure\Config\WorkloadSettings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 final class WorkloadSettingsController
 {
+    public function __construct(
+        private readonly GetProjectLookupsQuery $lookupsQuery,
+    ) {}
+
     public function index(Request $request): JsonResponse
     {
         return response()->json([
             'data' => WorkloadSettings::all(),
-            'priorities' => DB::table('priorities')
-                ->select('id', 'name', 'slug', 'level')
-                ->orderBy('level')
-                ->get(),
+            'priorities' => $this->lookupsQuery->getAllPriorities(),
         ]);
     }
 
@@ -90,12 +91,7 @@ final class WorkloadSettingsController
             abort(401, 'Unauthenticated.');
         }
 
-        $workspace = DB::table('workspaces')
-            ->where('id', $id)
-            ->whereNull('deleted_at')
-            ->first(['id']);
-
-        if (! $workspace) {
+        if (! WorkloadAccessChecker::workspaceExists($id, excludeDeleted: true)) {
             abort(404, 'Workspace not found.');
         }
 

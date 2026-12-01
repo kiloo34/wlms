@@ -104,4 +104,14 @@ final class GetProjectLookupsQuery
 
         return ['priorities' => $priorities];
     }
+
+    /**
+     * @return Collection<int, PriorityModel>
+     */
+    public function getAllPriorities(): Collection
+    {
+        return PriorityModel::select('id', 'name', 'slug', 'level')
+            ->orderBy('level')
+            ->get();
+    }
 }
