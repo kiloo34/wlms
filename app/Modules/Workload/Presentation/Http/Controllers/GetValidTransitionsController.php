@@ -8,7 +8,6 @@ use App\Modules\Workload\Application\Services\WorkloadAccessChecker;
 use App\Modules\Workload\Application\UseCases\GetValidTransitionsQuery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 final class GetValidTransitionsController
 {
@@ -17,8 +16,7 @@ final class GetValidTransitionsController
     public function __invoke(Request $request, string $issueId): JsonResponse
     {
         $user = $request->user();
-        $projectId = DB::table('issues')->where('id', $issueId)->value('project_id');
-        if (! $user || ! $projectId || ! WorkloadAccessChecker::canViewProject($user->id, (string) $projectId)) {
+        if (! $user || ! WorkloadAccessChecker::canViewIssue($user->id, $issueId)) {
             abort(403, 'Unauthorized.');
         }
 

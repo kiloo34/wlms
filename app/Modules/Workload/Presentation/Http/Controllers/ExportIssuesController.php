@@ -9,7 +9,6 @@ use App\Modules\Workload\Application\Services\WorkloadAccessChecker;
 use App\Modules\Workload\Infrastructure\Exports\IssuesExport;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Excel as ExcelFormat;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -65,8 +64,8 @@ final class ExportIssuesController extends Controller
             abort(403, 'Unauthorized access to project.');
         }
 
-        $workspaceId = (string) DB::table('projects')->where('id', $projectId)->value('workspace_id');
-        if (! $workspaceId) {
+        $workspaceId = WorkloadAccessChecker::findWorkspaceIdForProject($projectId);
+        if ($workspaceId === null) {
             abort(404, 'Project not found.');
         }
 

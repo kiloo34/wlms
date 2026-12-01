@@ -57,3 +57,28 @@ test('shared namespace does not depend on specific modules')
 test('DashboardCatalog presentation does not bypass application layer')
     ->expect('App\Modules\DashboardCatalog\Presentation')
     ->not->toUse('App\Modules\DashboardCatalog\Infrastructure');
+
+// shortcut: 18 legacy Presentation files (8 Workload HttpRequests + 10 Identity/Collaboration/Notification controllers) still use DB:: directly; clear in dedicated PRs per module (see docs/technical-debt.md)
+test('new presentation classes do not use DB facade directly')
+    ->expect('App\Modules\*\Presentation')
+    ->not->toUse('Illuminate\Support\Facades\DB')
+    ->ignoring([
+        'App\Modules\Collaboration\Presentation\Http\Controllers\AddCommentController',
+        'App\Modules\Collaboration\Presentation\Http\Controllers\EditCommentController',
+        'App\Modules\Collaboration\Presentation\Http\Controllers\GetIssueTimelineController',
+        'App\Modules\Identity\Presentation\Http\Controllers\OrgUnitController',
+        'App\Modules\Identity\Presentation\Http\Controllers\RBAC\MenuController',
+        'App\Modules\Identity\Presentation\Http\Controllers\RBAC\RoleController',
+        'App\Modules\Identity\Presentation\Http\Controllers\RBAC\UserController',
+        'App\Modules\Identity\Presentation\Http\Controllers\RBAC\UserRoleController',
+        'App\Modules\Identity\Presentation\Http\Controllers\Settings\SecurityController',
+        'App\Modules\Notification\Presentation\Http\Controllers\MarkNotificationsReadController',
+        'App\Modules\Workload\Presentation\Http\Requests\ArchiveWorkspaceHttpRequest',
+        'App\Modules\Workload\Presentation\Http\Requests\CreateIssueHttpRequest',
+        'App\Modules\Workload\Presentation\Http\Requests\CreateWorkspaceHttpRequest',
+        'App\Modules\Workload\Presentation\Http\Requests\DeleteIssueHttpRequest',
+        'App\Modules\Workload\Presentation\Http\Requests\GetProjectAnalyticsHttpRequest',
+        'App\Modules\Workload\Presentation\Http\Requests\TransitionIssueHttpRequest',
+        'App\Modules\Workload\Presentation\Http\Requests\UpdateIssueHttpRequest',
+        'App\Modules\Workload\Presentation\Http\Requests\UpdateWorkspaceHttpRequest',
+    ]);
