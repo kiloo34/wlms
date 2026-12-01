@@ -65,6 +65,7 @@ final class CreateIssueUseCase
                 $input->dueDate,
                 $input->parentId,
                 $input->workType,
+                $input->issuedDate ?? date('Y-m-d'),
             );
 
             if ($input->assigneeId !== null && $input->assigneeId !== '') {

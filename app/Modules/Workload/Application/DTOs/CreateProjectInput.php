@@ -17,5 +17,6 @@ final class CreateProjectInput
         public readonly ?string $priorityId = null,
         public readonly ?string $startDate = null,
         public readonly ?string $endDate = null,
+        public readonly ?string $issuedDate = null,
     ) {}
 }

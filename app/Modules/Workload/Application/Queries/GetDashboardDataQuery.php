@@ -66,6 +66,7 @@ final class GetDashboardDataQuery
                 'id' => (string) $issue->id,
                 'key' => $issue->project ? $issue->project->key.'-'.$issue->number : (string) $issue->number,
                 'title' => $issue->title,
+                'issued_date' => $issue->issued_date?->format('Y-m-d') ?? $issue->created_at?->format('Y-m-d'),
                 'start_date' => $issue->start_date?->format('Y-m-d'),
                 'due_date' => $issue->due_date?->format('Y-m-d'),
                 'is_overdue' => $urgency === 'overdue',
