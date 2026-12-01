@@ -2,9 +2,9 @@ name: CI - Code Quality & Testing
 
 on:
   push:
-    branches: [ "main", "staging" ]
+    branches: [ "main", "staging", "dev" ]
   pull_request:
-    branches: [ "main", "staging" ]
+    branches: [ "main", "staging", "dev" ]
 
 jobs:
   static-analysis:
@@ -44,6 +44,9 @@ jobs:
 
       - name: Run TypeScript Checker
         run: npm run types:check
+
+      - name: Run Frontend Tests (Vitest)
+        run: npx vitest run
 
   testing:
     name: 🧪 Automated Testing (Pest PHP)
