@@ -12,6 +12,7 @@ export interface CreateIssuePayload {
     assignee_id?: string | null;
     original_estimate_seconds?: number | null;
     remaining_estimate_seconds?: number | null;
+    issued_date?: string | null;
     start_date?: string | null;
     due_date?: string | null;
     parent_id?: string | null;
@@ -23,6 +24,7 @@ export interface UpdateIssuePayload extends Partial<CreateIssuePayload> {
     sprint_id?: string | null;
     original_estimate_seconds?: number | null;
     assignee_id?: string | null;
+    issued_date?: string | null;
     start_date?: string | null;
     due_date?: string | null;
     parent_id?: string | null;
