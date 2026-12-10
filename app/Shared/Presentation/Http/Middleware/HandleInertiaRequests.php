@@ -70,8 +70,13 @@ class HandleInertiaRequests extends Middleware
                 $permissions = [];
                 $roles = [];
 
-                foreach ($user->userRoles as $userRole) {
-                    if ($userRole->role) {
+            foreach ($user->userRoles as $userRole) {
+                if ($userRole->role) {
+                    $isGlobal = $userRole->context_type === null
+                        || strtoupper((string) $userRole->context_type) === 'GLOBAL'
+                        || $userRole->context_id === null;
+
+                    if ($isGlobal) {
                         foreach ($userRole->role->permissions as $perm) {
                             $permissions[] = $perm->name;
                             // Implied permissions untuk frontend
@@ -85,19 +90,22 @@ class HandleInertiaRequests extends Middleware
                             }
                         }
                         $roles[] = $userRole->role->name;
-                        foreach ($userRole->role->menus as $menu) {
-                            // Hanya tampilkan Top-Level Menu di Sidebar Utama
-                            if ($menu->parent_id === null) {
-                                $uniqueMenus[$menu->id] = [
-                                    'title' => $menu->label,
-                                    'url' => $menu->route,
-                                    'icon_name' => $menu->icon,
-                                    'order' => $menu->sort_order ?? 0,
-                                ];
-                            }
+                    }
+                    foreach ($userRole->role->menus as $menu) {
+                        // Hanya tampilkan Top-Level Menu di Sidebar Utama
+                        if ($menu->parent_id === null) {
+                            // Store by ID to ensure uniqueness across multiple roles
+                            // Map database columns to what the React frontend expects
+                            $uniqueMenus[$menu->id] = [
+                                'title' => $menu->label,
+                                'url' => $menu->route,
+                                'icon_name' => $menu->icon,
+                                'order' => $menu->sort_order ?? 0,
+                            ];
                         }
                     }
                 }
+            }
 
                 $menus = array_values($uniqueMenus);
                 usort($menus, fn ($a, $b) => $a['order'] <=> $b['order']);
@@ -105,31 +113,24 @@ class HandleInertiaRequests extends Middleware
                 $permissions = array_values(array_unique($permissions));
                 $roles = array_values(array_unique($roles));
 
-                if (Gate::allows('manage-rbac')) {
-                    if (empty($menus)) {
-                        $menus = [
-                            ['title' => 'Workspaces', 'url' => '/workspaces', 'icon_name' => 'workspaces'],
-                            ['title' => 'Projects', 'url' => '/projects', 'icon_name' => 'folder'],
-                            ['title' => 'Issues', 'url' => '/issues', 'icon_name' => 'issues'],
-                            ['title' => 'Users', 'url' => '/users', 'icon_name' => 'users'],
-                            ['title' => 'Settings', 'url' => '/settings', 'icon_name' => 'settings'],
-                        ];
-                    }
-                    $permissions = ['*'];
+            // Cek menggunakan Gate yang sudah didefinisikan
+            $isSuperAdmin = Gate::allows('manage-rbac');
+
+            if ($isSuperAdmin) {
+                // If superadmin has NO menus explicitly assigned, fallback to default full access
+                if (empty($menus)) {
+                    $menus = [
+                        ['title' => 'Workspaces', 'url' => '/workspaces', 'icon_name' => 'workspaces'],
+                        ['title' => 'Projects', 'url' => '/projects', 'icon_name' => 'folder'],
+                        ['title' => 'Issues', 'url' => '/issues', 'icon_name' => 'issues'],
+                        ['title' => 'Users', 'url' => '/users', 'icon_name' => 'users'],
+                        ['title' => 'Settings', 'url' => '/settings', 'icon_name' => 'settings'],
+                    ];
                 }
+                // '*' artinya memiliki semua hak akses
+                $permissions = ['*'];
+            }
 
-                return [
-                    'menus' => $menus,
-                    'permissions' => $permissions,
-                    'roles' => $roles,
-                ];
-            });
-
-            $menus = $authz['menus'];
-            $permissions = $authz['permissions'];
-            $roles = $authz['roles'];
-
-            $user->loadMissing(['orgUnit.level', 'orgUnit.lineage.level']);
             $user->unsetRelation('userRoles');
         }
 
