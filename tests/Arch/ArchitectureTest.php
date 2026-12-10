@@ -52,11 +52,16 @@ test('shared namespace does not depend on specific modules')
         'App\Modules\Collaboration',
         'App\Modules\KnowledgeBase',
         'App\Modules\Notification',
+        'App\Modules\Chat',
     ]);
 
 test('DashboardCatalog presentation does not bypass application layer')
     ->expect('App\Modules\DashboardCatalog\Presentation')
     ->not->toUse('App\Modules\DashboardCatalog\Infrastructure');
+
+test('Chat presentation does not bypass application layer')
+    ->expect('App\Modules\Chat\Presentation')
+    ->not->toUse('App\Modules\Chat\Infrastructure');
 
 // Allowlist legacy Presentation classes still calling DB:: directly (shrinks in Phase 2 refactor).
 test('new presentation classes do not use DB facade directly')
