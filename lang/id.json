@@ -948,5 +948,19 @@
     "Read": "Dibaca",
     "Failed to send": "Gagal terkirim",
     "Retry": "Coba lagi",
-    "Dismiss": "Hapus"
+    "Dismiss": "Hapus",
+    "No messages yet": "Belum ada pesan",
+    "Search conversations": "Cari percakapan",
+    "Search people": "Cari rekan kerja",
+    "Write a message": "Tulis pesan",
+    "No users found": "Pengguna tidak ditemukan",
+    "Today": "Hari ini",
+    "Yesterday": "Kemarin",
+    "New line": "Baris baru",
+    "Direct message": "Pesan langsung",
+    "1-on-1 discussion with colleagues": "Diskusi 1-on-1 dengan rekan kerja",
+    "Workspace channel": "Kanal ruang kerja",
+    "Coordinate with workspace members": "Koordinasi dengan anggota ruang kerja",
+    "Project channel": "Kanal proyek",
+    "Discuss sprints, tasks, and delivery": "Diskusi sprint, tugas, dan progres"
 }
