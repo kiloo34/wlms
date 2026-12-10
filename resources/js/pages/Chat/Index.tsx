@@ -1,38 +1,29 @@
 import { Head, usePage } from '@inertiajs/react';
 import {
     ArrowLeft,
-    Briefcase,
-    FolderKanban,
     MessageSquarePlus,
     MessagesSquare,
     Search,
-    User,
     Users,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
-import { Badge } from '@/components/ui/badge';
+import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useTranslate } from '@/hooks/useTranslate';
 import {
-    ChatThread,
-    formatShortTime,
-} from '@/modules/Chat/components/ChatThread';
+    ChatRoomListItem,
+    RoomIcon,
+} from '@/modules/Chat/components/ChatRoomListItem';
+import { ChatThread } from '@/modules/Chat/components/ChatThread';
 import { NewChatDialog } from '@/modules/Chat/components/NewChatDialog';
 import {
+    useAutoMarkRoomRead,
     useChatRoom,
     useChatRooms,
-    useMarkRoomRead,
 } from '@/modules/Chat/hooks/useChat';
 import type { ChatRoom, ChatRoomType } from '@/modules/Chat/types';
 
 type FilterTab = 'all' | ChatRoomType;
-
-function RoomIcon({ type }: { type: ChatRoomType }) {
-    if (type === 'workspace') return <Briefcase className="h-4 w-4" />;
-    if (type === 'project') return <FolderKanban className="h-4 w-4" />;
-    return <User className="h-4 w-4" />;
-}
 
 export default function ChatIndex() {
     const { t } = useTranslate();
@@ -60,8 +51,6 @@ export default function ChatIndex() {
         notifyTyping,
     } = useChatRoom(selectedRoomId, currentUser);
 
-    const markRoomRead = useMarkRoomRead();
-
     const selectedRoom: ChatRoom | null = useMemo(
         () => rooms.find((r) => r.id === selectedRoomId) ?? null,
         [rooms, selectedRoomId],
@@ -82,13 +71,7 @@ export default function ChatIndex() {
         });
     }, [rooms, activeFilter, search]);
 
-    useEffect(() => {
-        if (!selectedRoomId) return;
-        const room = rooms.find((r) => r.id === selectedRoomId);
-        if (room && room.unread_count > 0 && !markRoomRead.isPending) {
-            markRoomRead.mutate(selectedRoomId);
-        }
-    }, [selectedRoomId, rooms]);
+    useAutoMarkRoomRead(selectedRoomId, rooms);
 
     const handleRoomReady = (room: ChatRoom) => {
         setSelectedRoomId(room.id);
@@ -166,54 +149,14 @@ export default function ChatIndex() {
                                 {t('No conversations yet')}
                             </p>
                         ) : (
-                            filteredRooms.map((room) => {
-                                const isActive = room.id === selectedRoomId;
-                                return (
-                                    <button
-                                        key={room.id}
-                                        type="button"
-                                        onClick={() =>
-                                            setSelectedRoomId(room.id)
-                                        }
-                                        className={`hover:bg-muted/60 flex w-full items-start gap-3 px-4 py-3 text-left transition-colors ${
-                                            isActive ? 'bg-muted' : ''
-                                        }`}
-                                    >
-                                        <div className="bg-primary/10 text-primary mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full">
-                                            <RoomIcon type={room.type} />
-                                        </div>
-                                        <div className="min-w-0 flex-1">
-                                            <div className="flex items-center justify-between gap-2">
-                                                <span className="truncate text-sm font-medium">
-                                                    {room.name}
-                                                </span>
-                                                <span className="text-muted-foreground shrink-0 text-[11px]">
-                                                    {formatShortTime(
-                                                        room.last_message
-                                                            ?.created_at ??
-                                                            room.updated_at,
-                                                    )}
-                                                </span>
-                                            </div>
-                                            <div className="mt-0.5 flex items-center justify-between gap-2">
-                                                <p className="text-muted-foreground truncate text-xs">
-                                                    {room.last_message
-                                                        ? `${room.last_message.sender_name}: ${room.last_message.message}`
-                                                        : room.subtitle}
-                                                </p>
-                                                {room.unread_count > 0 && (
-                                                    <Badge
-                                                        variant="default"
-                                                        className="h-5 min-w-5 shrink-0 justify-center px-1.5 text-[11px]"
-                                                    >
-                                                        {room.unread_count}
-                                                    </Badge>
-                                                )}
-                                            </div>
-                                        </div>
-                                    </button>
-                                );
-                            })
+                            filteredRooms.map((room) => (
+                                <ChatRoomListItem
+                                    key={room.id}
+                                    room={room}
+                                    isActive={room.id === selectedRoomId}
+                                    onSelect={setSelectedRoomId}
+                                />
+                            ))
                         )}
                     </div>
                 </aside>
