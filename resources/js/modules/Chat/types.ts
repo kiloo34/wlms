@@ -23,6 +23,7 @@ export interface ChatRoom {
     subtitle: string;
     context_id: string | null;
     unread_count: number;
+    peer_last_read_at?: string | null;
     last_message: ChatLastMessage | null;
     updated_at: string | null;
 }
@@ -54,4 +55,13 @@ export interface ChatContextsResponse {
 export interface ChatPresenceUser {
     id: number;
     name: string;
+}
+
+export interface PendingChatMessage {
+    tempId: string;
+    roomId: string;
+    message: string;
+    file?: File;
+    createdAt: string;
+    status: 'sending' | 'failed';
 }
