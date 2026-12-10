@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Chat\Application\Services\ChatAccessChecker;
 use App\Modules\Workload\Application\Services\WorkloadAccessChecker;
 use Illuminate\Support\Facades\Broadcast;
 
@@ -27,6 +28,17 @@ Broadcast::channel('issue.{issueId}', function ($user, string $issueId) {
 
 Broadcast::channel('issue.presence.{issueId}', function ($user, string $issueId) {
     if (! WorkloadAccessChecker::canViewIssue($user->id, $issueId)) {
+        return false;
+    }
+
+    return [
+        'id' => (int) $user->id,
+        'name' => (string) $user->name,
+    ];
+});
+
+Broadcast::channel('chat.room.{roomId}', function ($user, string $roomId) {
+    if (! ChatAccessChecker::canAccessRoom($user->id, $roomId)) {
         return false;
     }
 
