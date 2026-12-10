@@ -72,22 +72,31 @@ class HandleInertiaRequests extends Middleware
 
                 foreach ($user->userRoles as $userRole) {
                     if ($userRole->role) {
-                        foreach ($userRole->role->permissions as $perm) {
-                            $permissions[] = $perm->name;
-                            // Implied permissions untuk frontend
-                            if (str_ends_with($perm->name, ':manage')) {
-                                $module = explode(':', $perm->name)[0];
-                                $permissions[] = "{$module}:view";
-                                $permissions[] = "{$module}:create";
-                                $permissions[] = "{$module}:edit";
-                                $permissions[] = "{$module}:assign";
-                                $permissions[] = "{$module}:delete";
+                        $isGlobal = $userRole->context_type === null
+                            || strtoupper((string) $userRole->context_type) === 'GLOBAL'
+                            || $userRole->context_id === null;
+
+                        if ($isGlobal) {
+                            foreach ($userRole->role->permissions as $perm) {
+                                $permissions[] = $perm->name;
+                                // Implied permissions untuk frontend
+                                if (str_ends_with($perm->name, ':manage')) {
+                                    $module = explode(':', $perm->name)[0];
+                                    $permissions[] = "{$module}:view";
+                                    $permissions[] = "{$module}:create";
+                                    $permissions[] = "{$module}:edit";
+                                    $permissions[] = "{$module}:assign";
+                                    $permissions[] = "{$module}:delete";
+                                }
                             }
+                            $roles[] = $userRole->role->name;
                         }
-                        $roles[] = $userRole->role->name;
+
                         foreach ($userRole->role->menus as $menu) {
                             // Hanya tampilkan Top-Level Menu di Sidebar Utama
                             if ($menu->parent_id === null) {
+                                // Store by ID to ensure uniqueness across multiple roles
+                                // Map database columns to what the React frontend expects
                                 $uniqueMenus[$menu->id] = [
                                     'title' => $menu->label,
                                     'url' => $menu->route,
@@ -105,7 +114,11 @@ class HandleInertiaRequests extends Middleware
                 $permissions = array_values(array_unique($permissions));
                 $roles = array_values(array_unique($roles));
 
-                if (Gate::allows('manage-rbac')) {
+                // Cek menggunakan Gate yang sudah didefinisikan
+                $isSuperAdmin = Gate::allows('manage-rbac');
+
+                if ($isSuperAdmin) {
+                    // If superadmin has NO menus explicitly assigned, fallback to default full access
                     if (empty($menus)) {
                         $menus = [
                             ['title' => 'Workspaces', 'url' => '/workspaces', 'icon_name' => 'workspaces'],
@@ -115,6 +128,7 @@ class HandleInertiaRequests extends Middleware
                             ['title' => 'Settings', 'url' => '/settings', 'icon_name' => 'settings'],
                         ];
                     }
+                    // '*' artinya memiliki semua hak akses
                     $permissions = ['*'];
                 }
 
