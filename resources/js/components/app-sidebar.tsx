@@ -9,6 +9,7 @@ import {
     FolderKanban,
     Gauge,
     KeyRound,
+    MessageSquare,
     PieChart,
     Settings,
     Shield,
@@ -57,6 +58,8 @@ const ICON_MAP: Record<string, LucideIcon> = {
     shield: Shield,
     reports: PieChart,
     'pie-chart': PieChart,
+    chat: MessageSquare,
+    'message-square': MessageSquare,
 };
 
 export function AppSidebar() {
@@ -84,6 +87,11 @@ export function AppSidebar() {
             title: t('Project Report'),
             href: '/reports/projects',
             icon: PieChart,
+        },
+        {
+            title: t('Live Chat'),
+            href: '/chat',
+            icon: MessageSquare,
         },
     ];
 
