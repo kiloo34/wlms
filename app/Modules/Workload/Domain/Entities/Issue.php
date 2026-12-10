@@ -43,6 +43,7 @@ final class Issue
         private ?string $dueDate = null,
         private ?string $parentId = null,
         private string $workType = 'project',
+        private ?string $issuedDate = null,
     ) {}
 
     public static function create(
@@ -61,6 +62,7 @@ final class Issue
         ?string $dueDate = null,
         ?string $parentId = null,
         string $workType = 'project',
+        ?string $issuedDate = null,
     ): self {
         $issue = new self(
             $id,
@@ -82,6 +84,7 @@ final class Issue
             $dueDate,
             $parentId,
             $workType,
+            $issuedDate ?? date('Y-m-d'),
         );
 
         $issue->recordEvent(new IssueCreated(
@@ -239,5 +242,10 @@ final class Issue
     public function getWorkType(): string
     {
         return $this->workType;
+    }
+
+    public function getIssuedDate(): ?string
+    {
+        return $this->issuedDate;
     }
 }

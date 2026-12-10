@@ -3,6 +3,8 @@
 namespace App\Modules\Identity\Presentation\Http\Controllers\RBAC;
 
 use App\Modules\Identity\Application\UseCases\RBAC\AssignRoleToUserCommand;
+use App\Modules\Workload\Application\Services\WorkloadAccessChecker;
+use App\Shared\Presentation\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -27,6 +29,9 @@ class UserRoleController extends Controller
             $contextType,
             $validated['context_id'] ?? null
         );
+
+        HandleInertiaRequests::forgetUserPermissions($validated['user_id']);
+        WorkloadAccessChecker::flushRequestCache();
 
         return response()->json(['message' => 'Role assigned to user successfully']);
     }
@@ -56,6 +61,9 @@ class UserRoleController extends Controller
         }
 
         $query->delete();
+
+        HandleInertiaRequests::forgetUserPermissions($validated['user_id']);
+        WorkloadAccessChecker::flushRequestCache();
 
         return response()->json(['message' => 'Role revoked successfully'], 204);
     }

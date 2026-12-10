@@ -21,5 +21,6 @@ final class CreateIssueInput
         public readonly ?string $dueDate = null,
         public readonly ?string $parentId = null,
         public readonly string $workType = 'project',
+        public readonly ?string $issuedDate = null,
     ) {}
 }

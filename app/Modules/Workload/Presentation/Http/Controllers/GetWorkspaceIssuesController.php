@@ -9,7 +9,6 @@ use App\Modules\Workload\Application\Services\WorkloadAccessChecker;
 use App\Modules\Workload\Presentation\Http\Resources\IssueResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use Illuminate\Support\Facades\DB;
 
 final class GetWorkspaceIssuesController
 {
@@ -22,12 +21,7 @@ final class GetWorkspaceIssuesController
             abort(403, 'Unauthorized.');
         }
 
-        $workspace = DB::table('workspaces')
-            ->where('id', $workspaceId)
-            ->whereNull('deleted_at')
-            ->first(['owner_group_id', 'status']);
-
-        if (! $workspace || ($workspace->status ?? 'ACTIVE') !== 'ACTIVE') {
+        if (! WorkloadAccessChecker::isActiveWorkspace($workspaceId)) {
             abort(403, 'Unauthorized.');
         }
 

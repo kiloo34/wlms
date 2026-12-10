@@ -1,5 +1,7 @@
+import { useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import axios from '@/lib/axios';
+import { initEcho } from '@/lib/echo';
 
 export interface IssueComment {
     id: string;
@@ -45,6 +47,26 @@ export const useIssueComments = (issueId: string | null) => {
             queryClient.invalidateQueries({ queryKey });
         },
     });
+
+    useEffect(() => {
+        if (!issueId) return;
+
+        const echo = initEcho();
+        if (!echo) return;
+
+        const channelName = `issue.${issueId}`;
+        const channel = echo.private(channelName);
+
+        channel.listen('.issue.comment.updated', () => {
+            queryClient.invalidateQueries({
+                queryKey: ['issues', issueId, 'comments'],
+            });
+        });
+
+        return () => {
+            echo.leave(channelName);
+        };
+    }, [issueId, queryClient]);
 
     return {
         comments,

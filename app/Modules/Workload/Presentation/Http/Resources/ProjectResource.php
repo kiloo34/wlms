@@ -34,6 +34,7 @@ final class ProjectResource extends JsonResource
             'priority_id' => $this->resource->priorityId,
             'total_issues_count' => $this->resource->totalIssuesCount,
             'completed_issues_count' => $this->resource->completedIssuesCount,
+            'issued_date' => $this->resource->issuedDate,
             'start_date' => $this->resource->startDate,
             'end_date' => $this->resource->endDate,
             'duration_days' => WorkSchedule::durationDays($this->resource->startDate, $this->resource->endDate),

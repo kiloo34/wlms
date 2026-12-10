@@ -29,6 +29,7 @@ import { toast } from 'sonner';
 import { useAddIssueLink, useProjectLookups } from '@/hooks/api/issues';
 import { personLabel, usePeople } from '@/hooks/usePeople';
 import { ScheduleFields } from '../../shared/ScheduleFields';
+import { todayString } from '../../shared/schedule';
 import { DEFAULT_WORK_TYPE, WORK_TYPES } from '../../shared/workTypes';
 
 export interface SelectOption {
@@ -123,6 +124,7 @@ export const IssueFormDialog: React.FC<IssueFormDialogProps> = ({
     const [assigneeId, setAssigneeId] = useState('');
     const [originalEstimateHours, setOriginalEstimateHours] =
         useState<string>('');
+    const [issuedDate, setIssuedDate] = useState<string>('');
     const [startDate, setStartDate] = useState<string>('');
     const [dueDate, setDueDate] = useState<string>('');
     const [parentId, setParentId] = useState<string>('');
@@ -267,6 +269,13 @@ export const IssueFormDialog: React.FC<IssueFormDialogProps> = ({
                         ? String(issue.original_estimate_seconds / 3600)
                         : '',
                 );
+                setIssuedDate(
+                    issue.issued_date
+                        ? issue.issued_date.slice(0, 10)
+                        : issue.created_at
+                          ? issue.created_at.slice(0, 10)
+                          : '',
+                );
                 setStartDate(
                     issue.start_date ? issue.start_date.slice(0, 10) : '',
                 );
@@ -284,6 +293,7 @@ export const IssueFormDialog: React.FC<IssueFormDialogProps> = ({
                 setStatusId(statuses[0] ? String(statuses[0].id) : '');
                 setAssigneeId('unassigned');
                 setOriginalEstimateHours('');
+                setIssuedDate(todayString());
                 setStartDate('');
                 setDueDate('');
                 setParentId('');
@@ -332,6 +342,7 @@ export const IssueFormDialog: React.FC<IssueFormDialogProps> = ({
                     : originalEstimateHours
                       ? Number(originalEstimateHours) * 3600
                       : null,
+            issued_date: issuedDate || null,
             start_date: startDate || null,
             due_date: dueDate || null,
             parent_id: parentId || null,
@@ -526,6 +537,8 @@ export const IssueFormDialog: React.FC<IssueFormDialogProps> = ({
 
             <ScheduleFields
                 idPrefix="issue"
+                issuedDate={issuedDate}
+                onIssuedDateChange={setIssuedDate}
                 startDate={startDate}
                 endDate={dueDate}
                 endLabel={t('Due Date')}

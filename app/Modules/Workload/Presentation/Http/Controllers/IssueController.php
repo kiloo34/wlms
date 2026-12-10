@@ -25,7 +25,6 @@ use App\Modules\Workload\Presentation\Http\Requests\UpdateIssueHttpRequest;
 use App\Modules\Workload\Presentation\Http\Resources\IssueResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 final class IssueController
 {
@@ -44,10 +43,7 @@ final class IssueController
             abort(401, 'Unauthenticated.');
         }
 
-        $project = DB::table('projects')
-            ->where('id', $projectId)
-            ->whereNull('deleted_at')
-            ->first(['workspace_id', 'lead_id']);
+        $project = WorkloadAccessChecker::findActiveProjectMeta($projectId);
 
         if (! $project) {
             abort(404, 'Project not found.');
@@ -98,6 +94,9 @@ final class IssueController
         $v = $request->validated();
 
         $startDate = isset($v['start_date']) && $v['start_date'] !== '' ? (string) $v['start_date'] : null;
+        $issuedDate = ! empty($v['issued_date'])
+            ? WorkSchedule::toDateString((string) $v['issued_date'])
+            : now()->toDateString();
 
         // Prioritas penentuan tanggal selesai: input eksplisit > mulai + durasi > SLA prioritas.
         $dueDate = ! empty($v['due_date'])
@@ -120,6 +119,7 @@ final class IssueController
             dueDate: $dueDate,
             parentId: $v['parent_id'] ?? null,
             workType: (string) ($v['work_type'] ?? WorkType::DEFAULT->value),
+            issuedDate: $issuedDate,
         ));
 
         // Load eloquent model to return with Resource
@@ -137,10 +137,7 @@ final class IssueController
         }
 
         $issue = IssueModel::with(['assignee', 'reporter', 'status'])->findOrFail($id);
-        $project = DB::table('projects')
-            ->where('id', $issue->project_id)
-            ->whereNull('deleted_at')
-            ->first(['workspace_id', 'lead_id']);
+        $project = WorkloadAccessChecker::findActiveProjectMeta((string) $issue->project_id);
 
         $workspaceId = $project ? (string) $project->workspace_id : '';
         $projectId = (string) $issue->project_id;
@@ -207,6 +204,9 @@ final class IssueController
             'sprint_id' => $v['sprint_id'] ?? null,
             'original_estimate_seconds' => $v['original_estimate_seconds'] ?? null,
             'remaining_estimate_seconds' => array_key_exists('remaining_estimate_seconds', $v) ? $v['remaining_estimate_seconds'] : $issueModel->remaining_estimate_seconds,
+            'issued_date' => array_key_exists('issued_date', $v)
+                ? WorkSchedule::toDateString($v['issued_date'] !== null ? (string) $v['issued_date'] : null)
+                : $issueModel->issued_date,
             'start_date' => array_key_exists('start_date', $v) ? $v['start_date'] : $issueModel->start_date,
             'due_date' => $dueDate,
             'parent_id' => array_key_exists('parent_id', $v) ? $v['parent_id'] : $issueModel->parent_id,

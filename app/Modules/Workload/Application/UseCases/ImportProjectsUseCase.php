@@ -46,8 +46,15 @@ final class ImportProjectsUseCase
                 $status = $row['project_status'] ?? $row['project status'] ?? $row['status'] ?? 'ACTIVE';
                 $description = $row['notes'] ?? $row['description'] ?? null;
 
+                $issuedDateRaw = $row['issued_date'] ?? $row['issued date'] ?? null;
                 $startDate = $row['start_date'] ?? $row['start date'] ?? null;
                 $endDate = $row['end_date'] ?? $row['end date'] ?? null;
+
+                try {
+                    $issuedDate = $issuedDateRaw ? Carbon::parse($issuedDateRaw)->toDateString() : Carbon::now()->toDateString();
+                } catch (\Exception $e) {
+                    $issuedDate = Carbon::now()->toDateString();
+                }
 
                 try {
                     $startDate = $startDate ? Carbon::parse($startDate)->toDateString() : null;
@@ -82,6 +89,7 @@ final class ImportProjectsUseCase
                     'name' => $name,
                     'description' => $description,
                     'status' => strtoupper((string) $status),
+                    'issued_date' => $issuedDate,
                     'start_date' => $startDate,
                     'end_date' => $endDate,
                     'created_at' => $now,

@@ -9,7 +9,6 @@ use App\Modules\Workload\Application\Queries\GetWorkspaceLookupsQuery;
 use App\Modules\Workload\Application\Services\WorkloadAccessChecker;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Illuminate\Support\Facades\DB;
 use Inertia\Response;
 
 final class ProjectIndexPageController extends Controller
@@ -36,7 +35,7 @@ final class ProjectIndexPageController extends Controller
             if (
                 ! WorkloadAccessChecker::isSuperAdmin($user->id)
                 && ! WorkloadAccessChecker::hasPermissionInContext($user->id, ['projects:view', 'workspaces:view'])
-                && DB::table('user_roles')->where('user_id', $user->id)->exists()
+                && WorkloadAccessChecker::hasAnyUserRole($user->id)
             ) {
                 abort(403, 'Unauthorized.');
             }

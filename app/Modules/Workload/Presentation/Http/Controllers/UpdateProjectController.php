@@ -40,6 +40,8 @@ final class UpdateProjectController extends Controller
             scheduleProvided: $scheduleProvided,
             startDate: $startDate,
             endDate: $endDate,
+            issuedDateProvided: array_key_exists('issued_date', $validated),
+            issuedDate: WorkSchedule::toDateString($validated['issued_date'] ?? null),
         );
 
         $this->useCase->execute($input);

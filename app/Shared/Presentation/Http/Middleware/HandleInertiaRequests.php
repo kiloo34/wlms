@@ -3,11 +3,26 @@
 namespace App\Shared\Presentation\Http\Middleware;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
 {
+    public static function forgetUserPermissions(int|string $userId): void
+    {
+        $key = "auth:perm:u_ver:{$userId}";
+        $current = (int) Cache::get($key, 0);
+        Cache::forever($key, $current + 1);
+    }
+
+    public static function bumpGlobalPermissionsVersion(): void
+    {
+        $key = 'auth:perm:g_ver';
+        $current = (int) Cache::get($key, 0);
+        Cache::forever($key, $current + 1);
+    }
+
     /**
      * The root template that's loaded on the first page visit.
      *
@@ -43,68 +58,93 @@ class HandleInertiaRequests extends Middleware
         $roles = [];
 
         if ($user) {
-            // Eager load roles, permissions, and menus for the user
-            $user->load(['userRoles.role.permissions', 'userRoles.role.menus', 'orgUnit.level', 'orgUnit.lineage.level']);
+            $globalVer = (int) Cache::get('auth:perm:g_ver', 0);
+            $userVer = (int) Cache::get("auth:perm:u_ver:{$user->id}", 0);
+            $cacheKey = "auth:perm:{$user->id}:g{$globalVer}:u{$userVer}";
 
-            $uniqueMenus = [];
+            /** @var array{menus: array<int, array<string, mixed>>, permissions: array<int, string>, roles: array<int, string>} $authz */
+            $authz = Cache::remember($cacheKey, 600, function () use ($user): array {
+                $user->loadMissing(['userRoles.role.permissions', 'userRoles.role.menus']);
 
-            foreach ($user->userRoles as $userRole) {
-                if ($userRole->role) {
-                    foreach ($userRole->role->permissions as $perm) {
-                        $permissions[] = $perm->name;
-                        // Implied permissions untuk frontend
-                        if (str_ends_with($perm->name, ':manage')) {
-                            $module = explode(':', $perm->name)[0];
-                            $permissions[] = "{$module}:view";
-                            $permissions[] = "{$module}:create";
-                            $permissions[] = "{$module}:edit";
-                            $permissions[] = "{$module}:assign";
-                            $permissions[] = "{$module}:delete";
+                $uniqueMenus = [];
+                $permissions = [];
+                $roles = [];
+
+                foreach ($user->userRoles as $userRole) {
+                    if ($userRole->role) {
+                        $isGlobal = $userRole->context_type === null
+                            || strtoupper((string) $userRole->context_type) === 'GLOBAL'
+                            || $userRole->context_id === null;
+
+                        if ($isGlobal) {
+                            foreach ($userRole->role->permissions as $perm) {
+                                $permissions[] = $perm->name;
+                                // Implied permissions untuk frontend
+                                if (str_ends_with($perm->name, ':manage')) {
+                                    $module = explode(':', $perm->name)[0];
+                                    $permissions[] = "{$module}:view";
+                                    $permissions[] = "{$module}:create";
+                                    $permissions[] = "{$module}:edit";
+                                    $permissions[] = "{$module}:assign";
+                                    $permissions[] = "{$module}:delete";
+                                }
+                            }
+                            $roles[] = $userRole->role->name;
                         }
-                    }
-                    $roles[] = $userRole->role->name;
-                    foreach ($userRole->role->menus as $menu) {
-                        // Hanya tampilkan Top-Level Menu di Sidebar Utama
-                        if ($menu->parent_id === null) {
-                            // Store by ID to ensure uniqueness across multiple roles
-                            // Map database columns to what the React frontend expects
-                            $uniqueMenus[$menu->id] = [
-                                'title' => $menu->label,
-                                'url' => $menu->route,
-                                'icon_name' => $menu->icon,
-                                'order' => $menu->sort_order ?? 0,
-                            ];
+
+                        foreach ($userRole->role->menus as $menu) {
+                            // Hanya tampilkan Top-Level Menu di Sidebar Utama
+                            if ($menu->parent_id === null) {
+                                // Store by ID to ensure uniqueness across multiple roles
+                                // Map database columns to what the React frontend expects
+                                $uniqueMenus[$menu->id] = [
+                                    'title' => $menu->label,
+                                    'url' => $menu->route,
+                                    'icon_name' => $menu->icon,
+                                    'order' => $menu->sort_order ?? 0,
+                                ];
+                            }
                         }
                     }
                 }
-            }
 
-            // Convert to indexed array and optionally sort by order
-            $menus = array_values($uniqueMenus);
-            usort($menus, function ($a, $b) {
-                return $a['order'] <=> $b['order'];
+                $menus = array_values($uniqueMenus);
+                usort($menus, fn ($a, $b) => $a['order'] <=> $b['order']);
+
+                $permissions = array_values(array_unique($permissions));
+                $roles = array_values(array_unique($roles));
+
+                // Cek menggunakan Gate yang sudah didefinisikan
+                $isSuperAdmin = Gate::allows('manage-rbac');
+
+                if ($isSuperAdmin) {
+                    // If superadmin has NO menus explicitly assigned, fallback to default full access
+                    if (empty($menus)) {
+                        $menus = [
+                            ['title' => 'Workspaces', 'url' => '/workspaces', 'icon_name' => 'workspaces'],
+                            ['title' => 'Projects', 'url' => '/projects', 'icon_name' => 'folder'],
+                            ['title' => 'Issues', 'url' => '/issues', 'icon_name' => 'issues'],
+                            ['title' => 'Users', 'url' => '/users', 'icon_name' => 'users'],
+                            ['title' => 'Settings', 'url' => '/settings', 'icon_name' => 'settings'],
+                        ];
+                    }
+                    // '*' artinya memiliki semua hak akses
+                    $permissions = ['*'];
+                }
+
+                return [
+                    'menus' => $menus,
+                    'permissions' => $permissions,
+                    'roles' => $roles,
+                ];
             });
 
-            $permissions = array_unique($permissions);
-            $roles = array_unique($roles);
+            $menus = $authz['menus'];
+            $permissions = $authz['permissions'];
+            $roles = $authz['roles'];
 
-            // Cek menggunakan Gate yang sudah didefinisikan
-            $isSuperAdmin = Gate::allows('manage-rbac');
-
-            if ($isSuperAdmin) {
-                // If superadmin has NO menus explicitly assigned, fallback to default full access
-                if (empty($menus)) {
-                    $menus = [
-                        ['title' => 'Workspaces', 'url' => '/workspaces', 'icon_name' => 'workspaces'],
-                        ['title' => 'Projects', 'url' => '/projects', 'icon_name' => 'folder'],
-                        ['title' => 'Issues', 'url' => '/issues', 'icon_name' => 'issues'],
-                        ['title' => 'Users', 'url' => '/users', 'icon_name' => 'users'],
-                        ['title' => 'Settings', 'url' => '/settings', 'icon_name' => 'settings'],
-                    ];
-                }
-                // '*' artinya memiliki semua hak akses
-                $permissions = ['*'];
-            }
+            $user->loadMissing(['orgUnit.level', 'orgUnit.lineage.level']);
+            $user->unsetRelation('userRoles');
         }
 
         return [

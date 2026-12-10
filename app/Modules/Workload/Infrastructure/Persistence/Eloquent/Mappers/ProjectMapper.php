@@ -61,6 +61,7 @@ final class ProjectMapper
 
         $reflection->getProperty('startDate')->setValue($project, $model->start_date?->format('Y-m-d'));
         $reflection->getProperty('endDate')->setValue($project, $model->end_date?->format('Y-m-d'));
+        $reflection->getProperty('issuedDate')->setValue($project, $model->issued_date?->format('Y-m-d') ?? $model->created_at?->format('Y-m-d'));
 
         return $project;
     }
@@ -80,6 +81,7 @@ final class ProjectMapper
             'lead_id' => $project->getLeadId(),
             'workflow_id' => $project->getWorkflowId()?->value,
             'priority_id' => $project->getPriorityId()?->value,
+            'issued_date' => $project->getIssuedDate(),
             'start_date' => $project->getStartDate(),
             'end_date' => $project->getEndDate(),
         ];

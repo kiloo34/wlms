@@ -3,6 +3,7 @@
 namespace App\Modules\Workload\Presentation\Http\Controllers;
 
 use App\Modules\Workload\Application\DTOs\LogWorkInput;
+use App\Modules\Workload\Application\Queries\GetUserDailyWorklogSecondsQuery;
 use App\Modules\Workload\Application\UseCases\LogWorkUseCase;
 use App\Modules\Workload\Infrastructure\Config\WorkloadSettings;
 use App\Modules\Workload\Infrastructure\Persistence\Eloquent\Models\IssueModel;
@@ -10,13 +11,13 @@ use App\Modules\Workload\Presentation\Http\Requests\LogWorkHttpRequest;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class LogWorkController
 {
     public function __construct(
-        private LogWorkUseCase $useCase
+        private LogWorkUseCase $useCase,
+        private GetUserDailyWorklogSecondsQuery $dailyWorklogQuery,
     ) {}
 
     public function __invoke(string $id, LogWorkHttpRequest $request): JsonResponse
@@ -43,10 +44,8 @@ class LogWorkController
         }
 
         $workDate = $startedAt->toDateString();
-        $existingSeconds = (int) DB::table('worklogs')
-            ->where('author_id', (string) Auth::id())
-            ->whereRaw('SUBSTR(CAST(started_at AS TEXT), 1, 10) = ?', [$workDate])
-            ->sum('time_spent_seconds');
+        $nextDate = $startedAt->addDay()->toDateString();
+        $existingSeconds = $this->dailyWorklogQuery->execute((string) Auth::id(), $workDate, $nextDate);
 
         $newTotalSeconds = $existingSeconds + (int) $request->validated('time_spent_seconds');
         $maxSeconds = (int) round($settings['worklog_max_hours_per_day'] * 3600);

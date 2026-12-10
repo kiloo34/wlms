@@ -7,7 +7,10 @@ namespace App\Modules\Notification\Infrastructure\Listeners;
 use App\Modules\Collaboration\Domain\Events\CommentAdded;
 use App\Modules\Identity\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use App\Modules\Notification\Domain\Events\NewNotification;
+use App\Modules\Notification\Infrastructure\Broadcasting\IssueCommentUpdated;
+use App\Modules\Notification\Infrastructure\Broadcasting\ProjectBoardUpdated;
 use App\Modules\Notification\Infrastructure\Persistence\Eloquent\Models\NotificationModel;
+use App\Modules\Workload\Application\Services\WorkloadAccessChecker;
 use App\Modules\Workload\Domain\Events\IssueAssigned;
 use App\Modules\Workload\Domain\Events\IssueTransitioned;
 use App\Modules\Workload\Domain\Events\SprintStateChanged;
@@ -21,6 +24,11 @@ final class NotificationEventSubscriber
 {
     public function handleIssueAssigned(IssueAssigned $event): void
     {
+        $projectId = IssueModel::whereKey($event->issueId)->value('project_id');
+        if ($projectId !== null) {
+            broadcast(new ProjectBoardUpdated((string) $projectId, $event->issueId, 'assigned'));
+        }
+
         if ($event->assigneeId === null) {
             return;
         }
@@ -43,7 +51,9 @@ final class NotificationEventSubscriber
 
     public function handleCommentAdded(CommentAdded $event): void
     {
-        $issue = IssueModel::select('reporter_id')->find($event->issueId);
+        broadcast(new IssueCommentUpdated($event->issueId, $event->commentId));
+
+        $issue = IssueModel::select('reporter_id', 'project_id')->find($event->issueId);
 
         // 1. Notify reporter if different from author
         if ($issue !== null && $issue->reporter_id !== null && (string) $issue->reporter_id !== $event->authorId) {
@@ -71,7 +81,7 @@ final class NotificationEventSubscriber
 
             $mentionedUsers = UserModel::where(function ($query) use ($handles) {
                 foreach ($handles as $handle) {
-                    $query->orWhere('name', 'LIKE', "%{$handle}%")
+                    $query->orWhere('name', 'LIKE', "{$handle}%")
                         ->orWhere('email', 'LIKE', "{$handle}@%")
                         ->orWhere('email', '=', $handle)
                         ->orWhere('employee_id', '=', $handle);
@@ -90,6 +100,10 @@ final class NotificationEventSubscriber
                 }
                 // Avoid notifying reporter twice if already notified
                 if ($issue !== null && $issue->reporter_id !== null && (int) $issue->reporter_id === (int) $user->id) {
+                    continue;
+                }
+                // Avoid notifying user if they do not have access to the project
+                if ($issue !== null && ! WorkloadAccessChecker::canViewProject($user->id, (string) $issue->project_id)) {
                     continue;
                 }
 
@@ -112,7 +126,11 @@ final class NotificationEventSubscriber
 
     public function handleIssueTransitioned(IssueTransitioned $event): void
     {
-        $issue = IssueModel::select('assignee_id')->find($event->issueId);
+        $issue = IssueModel::select('project_id', 'assignee_id')->find($event->issueId);
+
+        if ($issue !== null) {
+            broadcast(new ProjectBoardUpdated((string) $issue->project_id, $event->issueId, 'transitioned'));
+        }
 
         if ($issue === null || $issue->assignee_id === null) {
             return;
@@ -150,9 +168,21 @@ final class NotificationEventSubscriber
         }
 
         $memberIds = $sprint->project->workspace->members->pluck('id');
+        $data = [
+            'sprint_id' => $event->sprintId,
+            'project_id' => $event->projectId,
+            'sprint_name' => $event->sprintName,
+            'new_state' => $event->newState,
+            'actor_id' => $event->actorId,
+        ];
+        $encodedData = (string) json_encode($data);
+        $now = now();
+        $isoNow = $now->toIso8601String();
+
+        $rows = [];
+        $broadcastEvents = [];
 
         foreach ($memberIds as $userId) {
-            // Don't notify the actor
             if ((string) $userId === $event->actorId) {
                 continue;
             }
@@ -162,17 +192,31 @@ final class NotificationEventSubscriber
                 continue;
             }
 
-            $this->createAndBroadcast(
+            $id = Str::uuid()->toString();
+            $rows[] = [
+                'id' => $id,
+                'user_id' => $resolvedUserId,
+                'type' => 'sprint.state_changed',
+                'data' => $encodedData,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+            $broadcastEvents[] = new NewNotification(
+                id: $id,
                 userId: $resolvedUserId,
                 type: 'sprint.state_changed',
-                data: [
-                    'sprint_id' => $event->sprintId,
-                    'project_id' => $event->projectId,
-                    'sprint_name' => $event->sprintName,
-                    'new_state' => $event->newState,
-                    'actor_id' => $event->actorId,
-                ]
+                data: $data,
+                createdAt: $isoNow,
             );
+        }
+
+        if ($rows !== []) {
+            DB::transaction(function () use ($rows, $broadcastEvents): void {
+                NotificationModel::insert($rows);
+                foreach ($broadcastEvents as $notificationEvent) {
+                    broadcast($notificationEvent);
+                }
+            });
         }
     }
 

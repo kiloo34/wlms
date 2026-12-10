@@ -27,6 +27,9 @@ final class CreateProjectController
         $startDate = WorkSchedule::toDateString($validated['start_date'] ?? null);
         $endDate = WorkSchedule::toDateString($validated['end_date'] ?? null)
             ?? WorkSchedule::endDateFromDuration($startDate, isset($validated['duration_days']) ? (int) $validated['duration_days'] : null);
+        $issuedDate = ! empty($validated['issued_date'])
+            ? WorkSchedule::toDateString((string) $validated['issued_date'])
+            : now()->toDateString();
 
         $input = new CreateProjectInput(
             projectId: $request->getIdempotencyKey(),
@@ -39,6 +42,7 @@ final class CreateProjectController
             priorityId: $validated['priority_id'] ?? null,
             startDate: $startDate,
             endDate: $endDate,
+            issuedDate: $issuedDate,
         );
 
         $output = $this->useCase->execute($input);
@@ -53,6 +57,7 @@ final class CreateProjectController
                 'lead_id' => $output->leadId !== null ? (is_numeric($output->leadId) ? (int) $output->leadId : $output->leadId) : null,
                 'priority_id' => $output->priorityId,
                 'description' => $output->description,
+                'issued_date' => $output->issuedDate,
                 'start_date' => $output->startDate,
                 'end_date' => $output->endDate,
                 'duration_days' => WorkSchedule::durationDays($output->startDate, $output->endDate),

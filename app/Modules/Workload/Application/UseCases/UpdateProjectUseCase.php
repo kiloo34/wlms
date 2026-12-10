@@ -41,6 +41,10 @@ final class UpdateProjectUseCase
                 $project->reschedule($input->startDate, $input->endDate);
             }
 
+            if ($input->issuedDateProvided) {
+                $project->changeIssuedDate($input->issuedDate);
+            }
+
             $this->repository->save($project);
         });
     }

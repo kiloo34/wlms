@@ -21,6 +21,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $description
  * @property string $status
  * @property string|null $lead_id
+ * @property Carbon|null $issued_date
  * @property Carbon|null $start_date
  * @property Carbon|null $end_date
  * @property Carbon|null $created_at
@@ -47,11 +48,13 @@ final class ProjectModel extends Model
         'description',
         'status',
         'lead_id',
+        'issued_date',
         'start_date',
         'end_date',
     ];
 
     protected $casts = [
+        'issued_date' => 'date:Y-m-d',
         'start_date' => 'date',
         'end_date' => 'date',
     ];
