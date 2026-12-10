@@ -5,23 +5,22 @@ declare(strict_types=1);
 namespace App\Modules\Chat\Application\UseCases;
 
 use App\Modules\Chat\Application\Services\ChatAccessChecker;
-use App\Modules\Chat\Infrastructure\Broadcasting\ChatMessageSent;
-use App\Modules\Chat\Infrastructure\Broadcasting\ChatRoomUpdated;
-use App\Modules\Chat\Infrastructure\Persistence\Eloquent\Models\ChatAttachmentModel;
-use App\Modules\Chat\Infrastructure\Persistence\Eloquent\Models\ChatMessageModel;
-use App\Modules\Chat\Infrastructure\Persistence\Eloquent\Models\ChatParticipantModel;
-use App\Modules\Chat\Infrastructure\Persistence\Eloquent\Models\ChatRoomModel;
+use App\Modules\Chat\Application\Services\ChatMessageRecorder;
 use App\Modules\Workload\Infrastructure\Config\WorkloadSettings;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
+use Symfony\Component\Mime\MimeTypes;
 use Throwable;
 
 final class UploadChatAttachmentUseCase
 {
+    public function __construct(
+        private readonly ChatMessageRecorder $recorder,
+    ) {}
+
     /**
      * @return array<string, mixed>
      *
@@ -58,6 +57,37 @@ final class UploadChatAttachmentUseCase
             ]);
         }
 
+        $baseName = trim(str_replace(['/', '\\', "\0"], '_', basename($originalFilename)));
+        $safeFilename = $baseName !== '' ? mb_substr($baseName, 0, 255) : "attachment.{$normalizedExt}";
+
+        $detectedMime = is_file($localTempPath)
+            ? (mime_content_type($localTempPath) ?: 'application/octet-stream')
+            : ($mimeType !== '' ? $mimeType : 'application/octet-stream');
+        $genericMimes = ['application/octet-stream', 'application/x-empty', 'inode/x-empty'];
+        $mimeTypes = MimeTypes::getDefault();
+
+        if (! in_array($detectedMime, $genericMimes, true)) {
+            $detectedExts = $mimeTypes->getExtensions($detectedMime);
+            $imageExts = ['png', 'jpg', 'jpeg', 'gif', 'webp'];
+            $imageMismatch = in_array($normalizedExt, $imageExts, true) && ! str_starts_with($detectedMime, 'image/');
+            $pdfMismatch = $normalizedExt === 'pdf' && $detectedMime !== 'application/pdf';
+
+            if (
+                $detectedExts === []
+                || array_intersect($detectedExts, $settings['attachment_allowed_extensions']) === []
+                || $imageMismatch
+                || $pdfMismatch
+            ) {
+                throw ValidationException::withMessages([
+                    'file' => 'Konten file tidak diizinkan atau tidak sesuai dengan ekstensinya.',
+                ]);
+            }
+        }
+
+        $safeMime = ! in_array($detectedMime, $genericMimes, true)
+            ? $detectedMime
+            : ($mimeTypes->getMimeTypes($normalizedExt)[0] ?? 'application/octet-stream');
+
         $stream = @fopen($localTempPath, 'rb');
         if ($stream === false) {
             throw new RuntimeException('Failed to read uploaded attachment stream.');
@@ -77,87 +107,24 @@ final class UploadChatAttachmentUseCase
             throw new RuntimeException('Failed to store chat attachment.');
         }
 
-        $safeMime = $mimeType !== '' ? $mimeType : 'application/octet-stream';
-        $messageText = ($caption !== null && trim($caption) !== '') ? trim($caption) : $originalFilename;
+        $messageText = ($caption !== null && trim($caption) !== '') ? trim($caption) : $safeFilename;
 
         try {
-            /** @var array{msg: ChatMessageModel, att: ChatAttachmentModel} $created */
-            $created = DB::transaction(function () use (
-                $senderId,
-                $roomId,
-                $messageText,
-                $storedPath,
-                $originalFilename,
-                $fileSize,
-                $safeMime,
-            ): array {
-                $now = now();
-
-                $msg = ChatMessageModel::query()->create([
-                    'chat_room_id' => $roomId,
-                    'sender_id' => $senderId,
-                    'message' => $messageText,
-                    'type' => 'file',
-                ]);
-
-                $att = ChatAttachmentModel::query()->create([
-                    'chat_message_id' => $msg->id,
+            return $this->recorder->record(
+                senderId: $senderId,
+                roomId: $roomId,
+                message: $messageText,
+                type: 'file',
+                attachment: [
                     'file_path' => $storedPath,
-                    'file_name' => $originalFilename,
+                    'file_name' => $safeFilename,
                     'file_size' => $fileSize,
                     'mime_type' => $safeMime,
-                ]);
-
-                ChatParticipantModel::query()->updateOrCreate(
-                    ['chat_room_id' => $roomId, 'user_id' => $senderId],
-                    ['last_read_at' => $now]
-                );
-
-                ChatRoomModel::query()
-                    ->where('id', $roomId)
-                    ->update(['updated_at' => $now]);
-
-                ChatMessageSent::dispatch($roomId, (string) $msg->id, $senderId);
-
-                $recipientIds = ChatParticipantModel::query()
-                    ->where('chat_room_id', $roomId)
-                    ->where('user_id', '!=', $senderId)
-                    ->pluck('user_id');
-
-                foreach ($recipientIds as $recipientId) {
-                    ChatRoomUpdated::dispatch((int) $recipientId, $roomId, (string) $msg->id);
-                }
-
-                return [
-                    'msg' => $msg->load('sender:id,name'),
-                    'att' => $att,
-                ];
-            });
+                ],
+            );
         } catch (Throwable $e) {
             Storage::disk()->delete($storedPath);
             throw $e;
         }
-
-        $msg = $created['msg'];
-        $att = $created['att'];
-
-        return [
-            'id' => (string) $msg->id,
-            'chat_room_id' => (string) $msg->chat_room_id,
-            'sender_id' => (int) $msg->sender_id,
-            'sender_name' => (string) ($msg->sender->name ?? 'User'),
-            'message' => (string) $msg->message,
-            'type' => (string) $msg->type,
-            'attachments' => [
-                [
-                    'id' => (string) $att->id,
-                    'file_name' => (string) $att->file_name,
-                    'file_size' => (int) $att->file_size,
-                    'mime_type' => (string) $att->mime_type,
-                    'download_url' => "/api/chat/attachments/{$att->id}/download",
-                ],
-            ],
-            'created_at' => $msg->created_at?->toIso8601String(),
-        ];
     }
 }
