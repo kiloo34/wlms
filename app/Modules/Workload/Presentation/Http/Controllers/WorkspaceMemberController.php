@@ -91,42 +91,12 @@ final class WorkspaceMemberController extends Controller
             'daily_capacity_hours' => ['sometimes', 'filled', 'integer', 'min:0', 'max:24'],
         ]);
 
-        DB::transaction(function () use ($validated, $workspace, $workspaceId, $userId) {
-            if (isset($validated['role']) && ! in_array($validated['role'], ['admin', 'owner'], true)) {
-                $currentMember = DB::table('workspace_members')
-                    ->where('workspace_id', $workspaceId)
-                    ->where('user_id', $userId)
-                    ->lockForUpdate()
-                    ->first();
-
-                if ($currentMember !== null && in_array($currentMember->role, ['admin', 'owner'], true)) {
-                    $otherAdminsCount = DB::table('workspace_members')
-                        ->where('workspace_id', $workspaceId)
-                        ->where('user_id', '!=', $userId)
-                        ->whereIn('role', ['admin', 'owner'])
-                        ->lockForUpdate()
-                        ->count();
-
-                    if ($otherAdminsCount === 0) {
-                        throw ValidationException::withMessages([
-                            'role' => 'Cannot demote the last remaining admin or owner in the workspace.',
-                        ]);
-                    }
-                }
-            }
-
-            $updateData = [];
-            if (isset($validated['role'])) {
-                $updateData['role'] = $validated['role'];
-            }
-            if (isset($validated['daily_capacity_hours'])) {
-                $updateData['daily_capacity_hours'] = $validated['daily_capacity_hours'];
-            }
-
-            if (! empty($updateData)) {
-                $workspace->members()->updateExistingPivot($userId, $updateData);
-            }
-        });
+        $this->updateWorkspaceMemberUseCase->execute(
+            $workspaceId,
+            $userId,
+            isset($validated['role']) ? (string) $validated['role'] : null,
+            isset($validated['daily_capacity_hours']) ? (int) $validated['daily_capacity_hours'] : null,
+        );
 
         return response()->json(['message' => 'Member updated successfully']);
     }

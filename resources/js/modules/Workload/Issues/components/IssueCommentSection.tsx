@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { format } from 'date-fns';
-import { Eye, AtSign, MessageSquare, Send, User } from 'lucide-react';
+import { Eye, MessageSquare, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useIssueComments } from '../hooks/useIssueComments';
 import { useIssuePresence } from '@/hooks/useIssuePresence';

@@ -45,11 +45,7 @@ class LogWorkController
 
         $workDate = $startedAt->toDateString();
         $nextDate = $startedAt->addDay()->toDateString();
-        $existingSeconds = (int) DB::table('worklogs')
-            ->where('author_id', (string) Auth::id())
-            ->where('started_at', '>=', $workDate)
-            ->where('started_at', '<', $nextDate)
-            ->sum('time_spent_seconds');
+        $existingSeconds = $this->dailyWorklogQuery->execute((string) Auth::id(), $workDate, $nextDate);
 
         $newTotalSeconds = $existingSeconds + (int) $request->validated('time_spent_seconds');
         $maxSeconds = (int) round($settings['worklog_max_hours_per_day'] * 3600);

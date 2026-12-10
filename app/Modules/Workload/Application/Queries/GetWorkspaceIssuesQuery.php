@@ -94,7 +94,8 @@ final class GetWorkspaceIssuesQuery
         if (! empty($filters['search'])) {
             $query->where(function (Builder $q) use ($filters) {
                 $q->where('title', 'like', '%'.$filters['search'].'%')
-                    ->orWhereRaw('CAST(number AS TEXT) LIKE ?', ['%'.$filters['search'].'%']);
+                    ->orWhereRaw('CAST(number AS TEXT) LIKE ?', ['%'.$filters['search'].'%'])
+                    ->orWhere('description', 'like', '%'.$filters['search'].'%');
             });
         }
 

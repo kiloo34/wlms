@@ -53,7 +53,7 @@ final class NotificationEventSubscriber
     {
         broadcast(new IssueCommentUpdated($event->issueId, $event->commentId));
 
-        $issue = IssueModel::select('reporter_id')->find($event->issueId);
+        $issue = IssueModel::select('reporter_id', 'project_id')->find($event->issueId);
 
         // 1. Notify reporter if different from author
         if ($issue !== null && $issue->reporter_id !== null && (string) $issue->reporter_id !== $event->authorId) {
