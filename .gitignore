@@ -36,4 +36,5 @@ Screenshot *.png
 
 .agents/
 /.vitest/
+/graphify-out/
 *.csv
