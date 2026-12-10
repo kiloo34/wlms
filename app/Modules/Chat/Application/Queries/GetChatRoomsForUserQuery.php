@@ -8,6 +8,7 @@ use App\Modules\Chat\Domain\Enums\ChatRoomType;
 use App\Modules\Chat\Infrastructure\Persistence\Eloquent\Models\ChatMessageModel;
 use App\Modules\Chat\Infrastructure\Persistence\Eloquent\Models\ChatParticipantModel;
 use App\Modules\Chat\Infrastructure\Persistence\Eloquent\Models\ChatRoomModel;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 final class GetChatRoomsForUserQuery
@@ -130,12 +131,23 @@ final class GetChatRoomsForUserQuery
             ->map(fn ($count): int => (int) $count)
             ->all();
 
+        $peerReadMap = DB::table('chat_participants')
+            ->whereIn('chat_room_id', $roomIds)
+            ->where('user_id', '!=', $userId)
+            ->whereNotNull('last_read_at')
+            ->groupBy('chat_room_id')
+            ->select('chat_room_id', DB::raw('MAX(last_read_at) as peer_last_read_at'))
+            ->pluck('peer_last_read_at', 'chat_room_id')
+            ->map(fn ($ts): ?string => $ts !== null ? Carbon::parse((string) $ts)->toIso8601String() : null)
+            ->all();
+
         $formatted = $rooms->map(function (ChatRoomModel $room) use (
             $workspaceMap,
             $projectMap,
             $peersByRoom,
             $latestMessages,
             $unreadCounts,
+            $peerReadMap,
         ): array {
             $roomId = (string) $room->id;
             $type = (string) $room->type;
@@ -178,6 +190,7 @@ final class GetChatRoomsForUserQuery
                 'subtitle' => $subtitle,
                 'context_id' => $contextId,
                 'unread_count' => (int) ($unreadCounts[$roomId] ?? 0),
+                'peer_last_read_at' => $peerReadMap[$roomId] ?? null,
                 'last_message' => $lastMessagePayload,
                 'updated_at' => $sortAt,
             ];

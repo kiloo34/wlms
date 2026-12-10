@@ -68,7 +68,7 @@ final class CreateOrGetDirectRoomUseCase
                         'chat_room_id' => $room->id,
                         'user_id' => $uid,
                         'role' => $uid === $actorUserId ? 'owner' : 'member',
-                        'last_read_at' => $now,
+                        'last_read_at' => $uid === $actorUserId ? $now : null,
                     ]);
                 }
 
