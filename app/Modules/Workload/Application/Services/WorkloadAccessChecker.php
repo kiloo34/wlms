@@ -10,9 +10,22 @@ use Illuminate\Support\Str;
 
 final class WorkloadAccessChecker
 {
+    /** @var array<string, bool> */
+    private static array $superAdminMemo = [];
+
+    public static function flushRequestCache(): void
+    {
+        self::$superAdminMemo = [];
+    }
+
     public static function isSuperAdmin(int|string $userId): bool
     {
-        return DB::table('users')
+        $key = (string) $userId;
+        if (array_key_exists($key, self::$superAdminMemo)) {
+            return self::$superAdminMemo[$key];
+        }
+
+        return self::$superAdminMemo[$key] = DB::table('users')
             ->where('id', $userId)
             ->where(function ($q) use ($userId): void {
                 $q->where('email', 'superadmin@wlms.com')
