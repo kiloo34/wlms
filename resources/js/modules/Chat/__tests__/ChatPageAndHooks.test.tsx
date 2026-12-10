@@ -286,10 +286,7 @@ describe('Live Chat Hooks & Page', () => {
         const getSpy = vi
             .spyOn(axios, 'get')
             .mockImplementation(
-                async (
-                    url: string,
-                    config?: { params?: { before?: string } },
-                ) => {
+                async (url: string, config?: { params?: unknown }) => {
                     if (url === '/api/chat/rooms') {
                         return {
                             data: {
@@ -308,7 +305,10 @@ describe('Live Chat Hooks & Page', () => {
                             },
                         };
                     }
-                    if (config?.params?.before) {
+                    const params = config?.params as
+                        | { before?: string }
+                        | undefined;
+                    if (params?.before) {
                         return {
                             data: {
                                 data: [

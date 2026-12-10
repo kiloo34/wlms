@@ -62,15 +62,14 @@ export function useChatRoom(
     const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const lastWhisperAtRef = useRef<number>(0);
 
-    const messagesQuery = useInfiniteQuery<{
-        messages: ChatMessage[];
-        has_more: boolean;
-    }>({
+    const messagesQuery = useInfiniteQuery({
         queryKey: ['chat', 'rooms', roomId, 'messages'],
         initialPageParam: undefined as
             | { before: string; before_id: string }
             | undefined,
-        queryFn: async ({ pageParam }) => {
+        queryFn: async ({
+            pageParam,
+        }): Promise<{ messages: ChatMessage[]; has_more: boolean }> => {
             const { data } = await axios.get(
                 `/api/chat/rooms/${roomId}/messages`,
                 {
