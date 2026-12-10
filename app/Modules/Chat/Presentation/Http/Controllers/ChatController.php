@@ -106,13 +106,15 @@ final class ChatController extends Controller
     {
         $userId = (int) $request->user()->id;
         $before = $request->query('before');
+        $beforeId = $request->query('before_id');
         $limit = (int) $request->query('limit', 50);
 
         $result = $this->getRoomMessagesQuery->execute(
             $userId,
             $roomId,
             is_string($before) && $before !== '' ? $before : null,
-            $limit
+            $limit,
+            is_string($beforeId) && $beforeId !== '' ? $beforeId : null,
         );
 
         return response()->json([
@@ -150,10 +152,10 @@ final class ChatController extends Controller
             senderId: $userId,
             roomId: $roomId,
             localTempPath: (string) $file->getRealPath(),
-            originalFilename: $file->getClientOriginalName(),
+            originalFilename: basename($file->getClientOriginalName()),
             extension: $file->getClientOriginalExtension(),
             fileSize: (int) $file->getSize(),
-            mimeType: (string) ($file->getClientMimeType() ?: 'application/octet-stream'),
+            mimeType: (string) ($file->getMimeType() ?: 'application/octet-stream'),
             caption: is_string($caption) ? $caption : null,
         );
 
