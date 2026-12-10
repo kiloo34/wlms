@@ -225,6 +225,7 @@ export default function ChatIndex() {
                                 onLoadOlder={loadOlder}
                                 typingUser={typingUser}
                                 onNotifyTyping={notifyTyping}
+                                peerLastReadAt={selectedRoom.peer_last_read_at}
                             />
                         </>
                     )}

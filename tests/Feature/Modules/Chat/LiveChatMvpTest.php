@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Chat\Infrastructure\Broadcasting\ChatMessageSent;
+use App\Modules\Chat\Infrastructure\Broadcasting\ChatRoomRead;
 use App\Modules\Chat\Infrastructure\Broadcasting\ChatRoomUpdated;
 use App\Modules\Identity\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
@@ -531,4 +532,35 @@ test('workspace room message dispatches ChatRoomUpdated to members who have not 
 
     Event::assertDispatched(ChatRoomUpdated::class, fn (ChatRoomUpdated $e): bool => $e->userId === (int) $miiUser->id && $e->roomId === $wsRoomId);
     Event::assertNotDispatched(ChatRoomUpdated::class, fn (ChatRoomUpdated $e): bool => $e->userId === (int) $outsiderUser->id);
+});
+
+test('direct room exposes peer_last_read_at and markRead dispatches ChatRoomRead', function () {
+    [$bankUser, $miiUser] = seedChatFixture();
+
+    $roomRes = $this->actingAs($bankUser)
+        ->postJson('/api/chat/rooms/direct', ['target_user_id' => $miiUser->id])
+        ->assertStatus(201);
+    $roomId = (string) $roomRes->json('data.id');
+
+    $roomsBefore = $this->actingAs($bankUser)->getJson('/api/chat/rooms')->assertStatus(200);
+    $beforeItem = collect($roomsBefore->json('data'))->firstWhere('id', $roomId);
+    expect($beforeItem['peer_last_read_at'])->toBeNull();
+
+    Event::fake([ChatRoomRead::class]);
+    $this->travel(2)->seconds();
+
+    $this->actingAs($miiUser)->postJson("/api/chat/rooms/{$roomId}/read")->assertStatus(200);
+
+    Event::assertDispatched(ChatRoomRead::class, function (ChatRoomRead $e) use ($roomId, $miiUser): bool {
+        return $e instanceof ShouldBroadcast
+            && $e instanceof ShouldDispatchAfterCommit
+            && $e->roomId === $roomId
+            && $e->readerId === (int) $miiUser->id
+            && $e->broadcastAs() === 'chat.room.read'
+            && $e->broadcastWith()['room_id'] === $roomId;
+    });
+
+    $roomsAfter = $this->actingAs($bankUser)->getJson('/api/chat/rooms')->assertStatus(200);
+    $afterItem = collect($roomsAfter->json('data'))->firstWhere('id', $roomId);
+    expect($afterItem['peer_last_read_at'])->not->toBeNull();
 });

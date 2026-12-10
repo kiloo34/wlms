@@ -159,6 +159,13 @@ export function useChatRoom(
                         .catch(() => {});
                 }
             })
+            .listen('.chat.room.read', (payload: { reader_id?: number }) => {
+                if (payload?.reader_id !== currentUser?.id) {
+                    void queryClient.invalidateQueries({
+                        queryKey: ['chat', 'rooms'],
+                    });
+                }
+            })
             .listenForWhisper('typing', (user: ChatPresenceUser) => {
                 if (!user || user.id === currentUser?.id) return;
                 setTypingUser(user);
@@ -277,8 +284,34 @@ export function useSendMessage(roomId: string | null) {
             );
             return data.data;
         },
-        onSuccess: () => {
+        onSuccess: (createdMsg) => {
             if (roomId) {
+                if (createdMsg?.id && typeof createdMsg.message === 'string') {
+                    queryClient.setQueryData<{
+                        pages: { messages: ChatMessage[]; has_more: boolean }[];
+                        pageParams: unknown[];
+                    }>(['chat', 'rooms', roomId, 'messages'], (old) => {
+                        if (!old || old.pages.length === 0) return old;
+                        const exists = old.pages.some((p) =>
+                            p.messages.some((m) => m.id === createdMsg.id),
+                        );
+                        if (exists) return old;
+                        const [firstPage, ...rest] = old.pages;
+                        return {
+                            ...old,
+                            pages: [
+                                {
+                                    ...firstPage,
+                                    messages: [
+                                        ...firstPage.messages,
+                                        createdMsg,
+                                    ],
+                                },
+                                ...rest,
+                            ],
+                        };
+                    });
+                }
                 void queryClient.invalidateQueries({
                     queryKey: ['chat', 'rooms', roomId, 'messages'],
                 });
@@ -307,8 +340,34 @@ export function useUploadChatAttachment(roomId: string | null) {
             );
             return data.data;
         },
-        onSuccess: () => {
+        onSuccess: (createdMsg) => {
             if (roomId) {
+                if (createdMsg?.id && typeof createdMsg.message === 'string') {
+                    queryClient.setQueryData<{
+                        pages: { messages: ChatMessage[]; has_more: boolean }[];
+                        pageParams: unknown[];
+                    }>(['chat', 'rooms', roomId, 'messages'], (old) => {
+                        if (!old || old.pages.length === 0) return old;
+                        const exists = old.pages.some((p) =>
+                            p.messages.some((m) => m.id === createdMsg.id),
+                        );
+                        if (exists) return old;
+                        const [firstPage, ...rest] = old.pages;
+                        return {
+                            ...old,
+                            pages: [
+                                {
+                                    ...firstPage,
+                                    messages: [
+                                        ...firstPage.messages,
+                                        createdMsg,
+                                    ],
+                                },
+                                ...rest,
+                            ],
+                        };
+                    });
+                }
                 void queryClient.invalidateQueries({
                     queryKey: ['chat', 'rooms', roomId, 'messages'],
                 });

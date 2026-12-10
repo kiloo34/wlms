@@ -490,4 +490,135 @@ describe('Live Chat Hooks & Page', () => {
             screen.queryByTestId('floating-chat-drawer'),
         ).not.toBeInTheDocument();
     });
+
+    it('renders Sent vs Read checkmarks and shows Sending/Failed with Retry for optimistic messages', async () => {
+        const queryClient = new QueryClient({
+            defaultOptions: { queries: { retry: false } },
+        });
+
+        vi.spyOn(axios, 'get').mockImplementation(async (url: string) => {
+            if (url === '/api/chat/rooms') {
+                return {
+                    data: {
+                        data: [
+                            {
+                                id: 'room-status',
+                                type: 'direct',
+                                name: 'Sari MII',
+                                subtitle: 'MII Vendor',
+                                context_id: null,
+                                unread_count: 0,
+                                peer_last_read_at: '2026-12-01T10:05:00Z',
+                                last_message: null,
+                                updated_at: '2026-12-01T10:10:00Z',
+                            },
+                        ],
+                    },
+                };
+            }
+            return {
+                data: {
+                    data: [
+                        {
+                            id: 'msg-read',
+                            chat_room_id: 'room-status',
+                            sender_id: 1,
+                            sender_name: 'Andi',
+                            message: 'Sudah dibaca',
+                            type: 'text',
+                            created_at: '2026-12-01T10:00:00Z',
+                        },
+                        {
+                            id: 'msg-sent',
+                            chat_room_id: 'room-status',
+                            sender_id: 1,
+                            sender_name: 'Andi',
+                            message: 'Baru terkirim',
+                            type: 'text',
+                            created_at: '2026-12-01T10:10:00Z',
+                        },
+                    ],
+                    meta: { has_more: false },
+                },
+            };
+        });
+
+        let rejectFirst!: () => void;
+        let resolveRetry!: (val: unknown) => void;
+        vi.spyOn(axios, 'post')
+            .mockImplementationOnce(
+                () =>
+                    new Promise((_res, rej) => {
+                        rejectFirst = () => rej(new Error('Network down'));
+                    }),
+            )
+            .mockImplementationOnce(
+                () =>
+                    new Promise((res) => {
+                        resolveRetry = res;
+                    }),
+            );
+
+        render(
+            <QueryClientProvider client={queryClient}>
+                <ChatIndex />
+            </QueryClientProvider>,
+        );
+
+        fireEvent.click(await screen.findByText('Sari MII'));
+        expect(
+            await screen.findByTestId('msg-status-read'),
+        ).toBeInTheDocument();
+        expect(
+            await screen.findByTestId('msg-status-sent'),
+        ).toBeInTheDocument();
+
+        const input = screen.getByPlaceholderText('Type a message...');
+        fireEvent.change(input, { target: { value: 'Cek status' } });
+        fireEvent.keyDown(input, { key: 'Enter', shiftKey: false });
+
+        expect(
+            await screen.findByTestId('msg-status-sending'),
+        ).toHaveTextContent('Sending...');
+
+        await act(async () => {
+            rejectFirst();
+            await Promise.resolve();
+        });
+
+        const failedEl = await screen.findByTestId('msg-status-failed');
+        expect(failedEl).toHaveTextContent('Failed to send');
+
+        fireEvent.click(screen.getByText('Retry'));
+        expect(
+            await screen.findByTestId('msg-status-sending'),
+        ).toBeInTheDocument();
+
+        await act(async () => {
+            resolveRetry({
+                data: {
+                    data: {
+                        id: 'msg-3',
+                        chat_room_id: 'room-status',
+                        sender_id: 1,
+                        sender_name: 'Andi',
+                        message: 'Cek status',
+                        type: 'text',
+                        attachments: [],
+                        created_at: '2026-12-01T10:15:00Z',
+                    },
+                },
+            });
+            await Promise.resolve();
+        });
+
+        await waitFor(() => {
+            expect(
+                screen.queryByTestId('msg-status-sending'),
+            ).not.toBeInTheDocument();
+            expect(
+                screen.queryByTestId('msg-status-failed'),
+            ).not.toBeInTheDocument();
+        });
+    });
 });
