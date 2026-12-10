@@ -942,5 +942,11 @@
     "Load older messages": "Muat pesan sebelumnya",
     "Loading older messages...": "Memuat pesan sebelumnya...",
     "Open full view": "Buka layar penuh",
-    "Minimize": "Perkecil"
+    "Minimize": "Perkecil",
+    "Sending...": "Mengirim...",
+    "Sent": "Terkirim",
+    "Read": "Dibaca",
+    "Failed to send": "Gagal terkirim",
+    "Retry": "Coba lagi",
+    "Dismiss": "Hapus"
 }
