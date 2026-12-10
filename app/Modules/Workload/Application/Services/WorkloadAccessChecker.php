@@ -522,4 +522,135 @@ final class WorkloadAccessChecker
 
         return self::hasPermissionInContext($userId, $permissions, $workspaceId, $projectId);
     }
+
+    /**
+     * Cek akses assign/transition untuk 1 issue. Mengembalikan null jika diizinkan,
+     * atau pesan error 403 persis sama seperti alur sebelumnya.
+     */
+    public static function denyIssueActionReason(
+        int|string $userId,
+        string $issueId,
+        bool $checkTransition,
+        bool $checkAssign,
+        string $projectDenyMessage = 'Unauthorized.',
+        string $assignDenyMessage = 'Unauthorized. Only Workspace Owners or users with issues:assign can assign issues.',
+    ): ?string {
+        if (self::isSuperAdmin($userId)) {
+            return null;
+        }
+
+        $issue = DB::table('issues')
+            ->where('id', $issueId)
+            ->whereNull('deleted_at')
+            ->first(['project_id', 'assignee_id']);
+
+        if (! $issue || ! self::canViewProject($userId, (string) $issue->project_id)) {
+            return $projectDenyMessage;
+        }
+
+        $projectId = (string) $issue->project_id;
+        $workspaceId = (string) DB::table('projects')->where('id', $projectId)->value('workspace_id');
+        $canManageWs = $workspaceId !== '' && self::canManageWorkspace($userId, $workspaceId);
+
+        if ($checkTransition) {
+            $isAssignee = $issue->assignee_id !== null && (string) $issue->assignee_id === (string) $userId;
+            $canTransition = $isAssignee
+                || $canManageWs
+                || self::hasPermissionInContext(
+                    $userId,
+                    ['issues:transition', 'issues:edit', 'issues:manage'],
+                    $workspaceId !== '' ? $workspaceId : null,
+                    $projectId
+                );
+
+            if (! $canTransition) {
+                return 'Unauthorized to transition issue status.';
+            }
+        }
+
+        if ($checkAssign) {
+            $canAssign = $canManageWs
+                || self::hasPermissionInContext(
+                    $userId,
+                    ['issues:assign', 'issues:manage'],
+                    $workspaceId !== '' ? $workspaceId : null,
+                    $projectId
+                );
+
+            if (! $canAssign) {
+                return $assignDenyMessage;
+            }
+        }
+
+        return null;
+    }
+
+    public static function findWorkspaceIdForProject(string $projectId, bool $excludeDeleted = false): ?string
+    {
+        $query = DB::table('projects')->where('id', $projectId);
+        if ($excludeDeleted) {
+            $query->whereNull('deleted_at');
+        }
+
+        $workspaceId = $query->value('workspace_id');
+
+        return $workspaceId !== null && (string) $workspaceId !== '' ? (string) $workspaceId : null;
+    }
+
+    public static function canViewIssue(int|string $userId, string $issueId): bool
+    {
+        $projectId = DB::table('issues')->where('id', $issueId)->value('project_id');
+
+        return $projectId !== null && self::canViewProject($userId, (string) $projectId);
+    }
+
+    public static function canViewSprint(int|string $userId, string $sprintId): bool
+    {
+        $projectId = DB::table('sprints')->where('id', $sprintId)->value('project_id');
+
+        return $projectId !== null && self::canViewProject($userId, (string) $projectId);
+    }
+
+    public static function isActiveWorkspace(string $workspaceId): bool
+    {
+        $workspace = DB::table('workspaces')
+            ->where('id', $workspaceId)
+            ->whereNull('deleted_at')
+            ->first(['status']);
+
+        return $workspace !== null && ($workspace->status ?? 'ACTIVE') === 'ACTIVE';
+    }
+
+    public static function hasAnyUserRole(int|string $userId): bool
+    {
+        return DB::table('user_roles')->where('user_id', $userId)->exists();
+    }
+
+    public static function isWorkspaceMemberOrProjectLead(int|string $userId, string $workspaceId, ?string $projectId = null): bool
+    {
+        if (DB::table('workspace_members')->where('workspace_id', $workspaceId)->where('user_id', $userId)->exists()) {
+            return true;
+        }
+
+        return $projectId !== null
+            && DB::table('projects')->where('id', $projectId)->where('lead_id', $userId)->exists();
+    }
+
+    public static function findActiveProjectMeta(string $projectId): ?\stdClass
+    {
+        return DB::table('projects')
+            ->where('id', $projectId)
+            ->whereNull('deleted_at')
+            ->first(['workspace_id', 'lead_id']);
+    }
+
+    public static function workspaceExists(string $workspaceId, bool $excludeDeleted = true): bool
+    {
+        $query = DB::table('workspaces')->where('id', $workspaceId);
+        if ($excludeDeleted) {
+            $query->whereNull('deleted_at');
+        }
+
+        return $query->exists();
+    }
 }

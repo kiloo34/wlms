@@ -4,18 +4,21 @@ declare(strict_types=1);
 
 namespace App\Modules\Workload\Presentation\Http\Controllers;
 
+use App\Modules\Workload\Application\Queries\GetTimesheetExportRowsQuery;
 use App\Modules\Workload\Application\Services\WorkloadAccessChecker;
 use App\Modules\Workload\Infrastructure\Exports\TimesheetsExport;
-use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Excel as ExcelFormat;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 final class ExportTimesheetController extends Controller
 {
+    public function __construct(
+        private readonly GetTimesheetExportRowsQuery $rowsQuery,
+    ) {}
+
     public function exportWorkspace(Request $request, string $workspaceId): BinaryFileResponse
     {
         $user = $request->user();
@@ -30,8 +33,7 @@ final class ExportTimesheetController extends Controller
             : WorkloadAccessChecker::canViewWorkspace($user->id, $workspaceId);
 
         $hasPermissionOrMembership = WorkloadAccessChecker::canManageWorkspace($user->id, $workspaceId)
-            || DB::table('workspace_members')->where('workspace_id', $workspaceId)->where('user_id', $user->id)->exists()
-            || ($projectId !== null && DB::table('projects')->where('id', $projectId)->where('lead_id', $user->id)->exists())
+            || WorkloadAccessChecker::isWorkspaceMemberOrProjectLead($user->id, $workspaceId, $projectId)
             || $user->hasPermission('issues:view')
             || $user->hasPermission('issues:view', 'WORKSPACE', $workspaceId)
             || ($projectId !== null && $user->hasPermission('issues:view', 'PROJECT', $projectId));
@@ -40,65 +42,11 @@ final class ExportTimesheetController extends Controller
             abort(403, 'Unauthorized access to timesheet export.');
         }
 
-        $query = DB::table('worklogs')
-            ->join('issues', function ($join): void {
-                $join->on('worklogs.issue_id', '=', 'issues.id')
-                    ->whereNull('issues.deleted_at');
-            })
-            ->join('projects', function ($join) use ($workspaceId): void {
-                $join->on('issues.project_id', '=', 'projects.id')
-                    ->where('projects.workspace_id', '=', $workspaceId)
-                    ->whereNull('projects.deleted_at');
-            })
-            ->join('users', 'worklogs.author_id', '=', 'users.id')
-            ->leftJoin('org_units', 'users.org_unit_id', '=', 'org_units.id')
-            ->leftJoin('sprints', 'issues.sprint_id', '=', 'sprints.id')
-            ->leftJoin('statuses', 'issues.status_id', '=', 'statuses.id')
-            ->select([
-                'worklogs.id',
-                'worklogs.started_at',
-                'worklogs.time_spent_seconds',
-                'worklogs.description',
-                'users.name as user_name',
-                'users.email as user_email',
-                'org_units.name as org_unit_name',
-                'projects.key as project_key',
-                'projects.name as project_name',
-                'issues.sprint_id',
-                'sprints.name as sprint_name',
-                'issues.number as issue_number',
-                'issues.title as issue_title',
-                'statuses.name as status_name',
-            ]);
-
-        if ($projectId !== null) {
-            $query->where('issues.project_id', $projectId);
-        }
-
         $month = $request->query('month') ? (string) $request->query('month') : null;
-        if ($month !== null && preg_match('/^\d{4}-\d{2}$/', $month) === 1) {
-            $monthStart = CarbonImmutable::createFromFormat('!Y-m', $month);
-            if ($monthStart !== null) {
-                $query->whereBetween('worklogs.started_at', [
-                    $monthStart->startOfMonth()->toDateTimeString(),
-                    $monthStart->endOfMonth()->toDateTimeString(),
-                ]);
-            }
-        } else {
-            $from = $request->query('from') ? (string) $request->query('from') : null;
-            $to = $request->query('to') ? (string) $request->query('to') : null;
-            if ($from !== null) {
-                $query->where('worklogs.started_at', '>=', CarbonImmutable::parse($from)->startOfDay()->toDateTimeString());
-            }
-            if ($to !== null) {
-                $query->where('worklogs.started_at', '<=', CarbonImmutable::parse($to)->endOfDay()->toDateTimeString());
-            }
-        }
+        $from = $request->query('from') ? (string) $request->query('from') : null;
+        $to = $request->query('to') ? (string) $request->query('to') : null;
 
-        $rows = $query
-            ->orderBy('worklogs.started_at', 'asc')
-            ->orderBy('users.name', 'asc')
-            ->get();
+        $rows = $this->rowsQuery->execute($workspaceId, $projectId, $month, $from, $to);
 
         $format = strtolower((string) $request->query('format', 'xlsx'));
         $writerType = $format === 'csv' ? ExcelFormat::CSV : ExcelFormat::XLSX;
@@ -121,12 +69,9 @@ final class ExportTimesheetController extends Controller
             abort(403, 'Unauthorized access to project.');
         }
 
-        $workspaceId = (string) DB::table('projects')
-            ->where('id', $projectId)
-            ->whereNull('deleted_at')
-            ->value('workspace_id');
+        $workspaceId = WorkloadAccessChecker::findWorkspaceIdForProject($projectId, excludeDeleted: true);
 
-        if ($workspaceId === '') {
+        if ($workspaceId === null) {
             abort(404, 'Project not found.');
         }
 

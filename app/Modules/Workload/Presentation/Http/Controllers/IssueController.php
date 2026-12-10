@@ -25,7 +25,6 @@ use App\Modules\Workload\Presentation\Http\Requests\UpdateIssueHttpRequest;
 use App\Modules\Workload\Presentation\Http\Resources\IssueResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 final class IssueController
 {
@@ -44,10 +43,7 @@ final class IssueController
             abort(401, 'Unauthenticated.');
         }
 
-        $project = DB::table('projects')
-            ->where('id', $projectId)
-            ->whereNull('deleted_at')
-            ->first(['workspace_id', 'lead_id']);
+        $project = WorkloadAccessChecker::findActiveProjectMeta($projectId);
 
         if (! $project) {
             abort(404, 'Project not found.');
@@ -137,10 +133,7 @@ final class IssueController
         }
 
         $issue = IssueModel::with(['assignee', 'reporter', 'status'])->findOrFail($id);
-        $project = DB::table('projects')
-            ->where('id', $issue->project_id)
-            ->whereNull('deleted_at')
-            ->first(['workspace_id', 'lead_id']);
+        $project = WorkloadAccessChecker::findActiveProjectMeta((string) $issue->project_id);
 
         $workspaceId = $project ? (string) $project->workspace_id : '';
         $projectId = (string) $issue->project_id;

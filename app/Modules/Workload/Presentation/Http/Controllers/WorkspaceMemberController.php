@@ -4,25 +4,26 @@ declare(strict_types=1);
 
 namespace App\Modules\Workload\Presentation\Http\Controllers;
 
-use App\Modules\Identity\Infrastructure\Persistence\Eloquent\Models\UserModel;
+use App\Modules\Workload\Application\Queries\GetWorkspaceMemberCandidatesQuery;
 use App\Modules\Workload\Application\Queries\GetWorkspaceMembersQuery;
 use App\Modules\Workload\Application\UseCases\AddWorkspaceMemberUseCase;
 use App\Modules\Workload\Application\UseCases\RemoveWorkspaceMemberUseCase;
+use App\Modules\Workload\Application\UseCases\UpdateWorkspaceMemberUseCase;
 use App\Modules\Workload\Domain\Enums\WorkspaceMemberRole;
 use App\Modules\Workload\Infrastructure\Persistence\Eloquent\Models\WorkspaceModel;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 
 final class WorkspaceMemberController extends Controller
 {
     public function __construct(
         private readonly AddWorkspaceMemberUseCase $addWorkspaceMemberUseCase,
+        private readonly UpdateWorkspaceMemberUseCase $updateWorkspaceMemberUseCase,
         private readonly RemoveWorkspaceMemberUseCase $removeWorkspaceMemberUseCase,
-        private readonly GetWorkspaceMembersQuery $getWorkspaceMembersQuery
+        private readonly GetWorkspaceMembersQuery $getWorkspaceMembersQuery,
+        private readonly GetWorkspaceMemberCandidatesQuery $getWorkspaceMemberCandidatesQuery,
     ) {}
 
     public function index(Request $request, string $workspaceId): JsonResponse
@@ -50,11 +51,7 @@ final class WorkspaceMemberController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        $users = UserModel::select('id', 'name', 'email')
-            ->where('status', 'ACTIVE')
-            ->whereNotIn('id', DB::table('workspace_members')->where('workspace_id', $workspaceId)->select('user_id'))
-            ->orderBy('name')
-            ->get();
+        $users = $this->getWorkspaceMemberCandidatesQuery->execute($workspaceId);
 
         return response()->json(['data' => $users], 200);
     }
@@ -94,38 +91,12 @@ final class WorkspaceMemberController extends Controller
             'daily_capacity_hours' => ['sometimes', 'filled', 'integer', 'min:0', 'max:24'],
         ]);
 
-        if (isset($validated['role']) && ! in_array($validated['role'], ['admin', 'owner'], true)) {
-            $currentMember = DB::table('workspace_members')
-                ->where('workspace_id', $workspaceId)
-                ->where('user_id', $userId)
-                ->first();
-
-            if ($currentMember !== null && in_array($currentMember->role, ['admin', 'owner'], true)) {
-                $otherAdminsCount = DB::table('workspace_members')
-                    ->where('workspace_id', $workspaceId)
-                    ->where('user_id', '!=', $userId)
-                    ->whereIn('role', ['admin', 'owner'])
-                    ->count();
-
-                if ($otherAdminsCount === 0) {
-                    throw ValidationException::withMessages([
-                        'role' => 'Cannot demote the last remaining admin or owner in the workspace.',
-                    ]);
-                }
-            }
-        }
-
-        $updateData = [];
-        if (isset($validated['role'])) {
-            $updateData['role'] = $validated['role'];
-        }
-        if (isset($validated['daily_capacity_hours'])) {
-            $updateData['daily_capacity_hours'] = $validated['daily_capacity_hours'];
-        }
-
-        if (! empty($updateData)) {
-            $workspace->members()->updateExistingPivot($userId, $updateData);
-        }
+        $this->updateWorkspaceMemberUseCase->execute(
+            $workspaceId,
+            $userId,
+            isset($validated['role']) ? (string) $validated['role'] : null,
+            isset($validated['daily_capacity_hours']) ? (int) $validated['daily_capacity_hours'] : null,
+        );
 
         return response()->json(['message' => 'Member updated successfully']);
     }

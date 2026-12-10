@@ -11,7 +11,6 @@ use App\Modules\Workload\Infrastructure\Persistence\Eloquent\Models\IssueModel;
 use App\Modules\Workload\Presentation\Http\Requests\AssignIssueHttpRequest;
 use App\Modules\Workload\Presentation\Http\Resources\IssueResource;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\DB;
 
 final class AssignIssueController
 {
@@ -24,26 +23,14 @@ final class AssignIssueController
             abort(403, 'Unauthorized.');
         }
 
-        if (! WorkloadAccessChecker::isSuperAdmin($user->id)) {
-            $issue = DB::table('issues')->where('id', $id)->whereNull('deleted_at')->first(['project_id']);
-            if (! $issue || ! WorkloadAccessChecker::canViewProject($user->id, (string) $issue->project_id)) {
-                abort(403, 'Unauthorized.');
-            }
-
-            $projectId = (string) $issue->project_id;
-            $workspaceId = (string) DB::table('projects')->where('id', $projectId)->value('workspace_id');
-
-            $canAssign = ($workspaceId !== '' && WorkloadAccessChecker::canManageWorkspace($user->id, $workspaceId))
-                || WorkloadAccessChecker::hasPermissionInContext(
-                    $user->id,
-                    ['issues:assign', 'issues:manage'],
-                    $workspaceId !== '' ? $workspaceId : null,
-                    $projectId
-                );
-
-            if (! $canAssign) {
-                abort(403, 'Unauthorized. Only Workspace Owners or users with issues:assign can assign issues.');
-            }
+        $denyReason = WorkloadAccessChecker::denyIssueActionReason(
+            userId: $user->id,
+            issueId: $id,
+            checkTransition: false,
+            checkAssign: true,
+        );
+        if ($denyReason !== null) {
+            abort(403, $denyReason);
         }
 
         $output = $this->useCase->execute(new AssignIssueInput(
