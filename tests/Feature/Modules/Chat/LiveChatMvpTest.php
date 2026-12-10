@@ -9,6 +9,7 @@ use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -453,4 +454,81 @@ test('archived workspaces and projects in archived workspaces are excluded from 
 
     $roomsRes = $this->actingAs($bankUser)->getJson('/api/chat/rooms')->assertStatus(200);
     expect(collect($roomsRes->json('data'))->pluck('context_id')->all())->not->toContain($archivedWsId);
+});
+
+test('upload rejects disguised PHP or HTML payloads even with allowed extension', function () {
+    Storage::fake();
+    [$bankUser, $miiUser] = seedChatFixture();
+
+    $roomRes = $this->actingAs($bankUser)
+        ->postJson('/api/chat/rooms/direct', ['target_user_id' => $miiUser->id])
+        ->assertStatus(201);
+    $roomId = (string) $roomRes->json('data.id');
+
+    $phpAsPdf = UploadedFile::fake()->createWithContent('exploit.pdf', '<?php echo "pwned";');
+    $this->actingAs($bankUser)
+        ->post("/api/chat/rooms/{$roomId}/attachments", ['file' => $phpAsPdf])
+        ->assertStatus(422);
+
+    $htmlAsPdf = UploadedFile::fake()->createWithContent('xss.pdf', '<html><script>alert(1)</script></html>');
+    $this->actingAs($bankUser)
+        ->post("/api/chat/rooms/{$roomId}/attachments", ['file' => $htmlAsPdf])
+        ->assertStatus(422);
+});
+
+test('cursor pagination with before_id preserves all messages created in the same second', function () {
+    [$bankUser, $miiUser] = seedChatFixture();
+
+    $roomRes = $this->actingAs($bankUser)
+        ->postJson('/api/chat/rooms/direct', ['target_user_id' => $miiUser->id])
+        ->assertStatus(201);
+    $roomId = (string) $roomRes->json('data.id');
+
+    Carbon::setTestNow('2026-12-10 10:00:00');
+    try {
+        $this->actingAs($bankUser)->postJson("/api/chat/rooms/{$roomId}/messages", ['message' => 'Burst 1'])->assertStatus(201);
+        $this->actingAs($miiUser)->postJson("/api/chat/rooms/{$roomId}/messages", ['message' => 'Burst 2'])->assertStatus(201);
+        $this->actingAs($bankUser)->postJson("/api/chat/rooms/{$roomId}/messages", ['message' => 'Burst 3'])->assertStatus(201);
+
+        $page1 = $this->actingAs($bankUser)->getJson("/api/chat/rooms/{$roomId}/messages?limit=2")->assertStatus(200);
+        $page1->assertJsonPath('meta.has_more', true)
+            ->assertJsonCount(2, 'data');
+
+        $oldestInPage1 = $page1->json('data.0');
+        $page2 = $this->actingAs($bankUser)
+            ->getJson("/api/chat/rooms/{$roomId}/messages?limit=2&before=".urlencode((string) $oldestInPage1['created_at']).'&before_id='.$oldestInPage1['id'])
+            ->assertStatus(200);
+
+        $page2->assertJsonPath('meta.has_more', false)
+            ->assertJsonCount(1, 'data');
+
+        $allTexts = collect($page2->json('data'))
+            ->merge($page1->json('data'))
+            ->pluck('message')
+            ->all();
+
+        expect($allTexts)->toHaveCount(3)
+            ->and(array_unique($allTexts))->toHaveCount(3)
+            ->and($allTexts)->toContain('Burst 1', 'Burst 2', 'Burst 3');
+    } finally {
+        Carbon::setTestNow();
+    }
+});
+
+test('workspace room message dispatches ChatRoomUpdated to members who have not sent a message yet', function () {
+    [$bankUser, $miiUser, $outsiderUser, , $workspaceId] = seedChatFixture();
+
+    $wsRoom = $this->actingAs($bankUser)
+        ->postJson('/api/chat/rooms/context', ['type' => 'workspace', 'context_id' => $workspaceId])
+        ->assertStatus(201);
+    $wsRoomId = (string) $wsRoom->json('data.id');
+
+    Event::fake([ChatMessageSent::class, ChatRoomUpdated::class]);
+
+    $this->actingAs($bankUser)
+        ->postJson("/api/chat/rooms/{$wsRoomId}/messages", ['message' => 'Pengumuman tim'])
+        ->assertStatus(201);
+
+    Event::assertDispatched(ChatRoomUpdated::class, fn (ChatRoomUpdated $e): bool => $e->userId === (int) $miiUser->id && $e->roomId === $wsRoomId);
+    Event::assertNotDispatched(ChatRoomUpdated::class, fn (ChatRoomUpdated $e): bool => $e->userId === (int) $outsiderUser->id);
 });
