@@ -47,6 +47,9 @@ class IssueResource extends JsonResource
             'story_points' => $this->story_points,
             'original_estimate_seconds' => $this->original_estimate_seconds,
             'remaining_estimate_seconds' => $this->remaining_estimate_seconds,
+            'issued_date' => $this->issued_date
+                ? Carbon::parse($this->issued_date)->format('Y-m-d')
+                : ($this->created_at ? Carbon::parse($this->created_at)->format('Y-m-d') : null),
             'start_date' => $this->start_date ? Carbon::parse($this->start_date)->format('Y-m-d') : null,
             'due_date' => $this->due_date ? Carbon::parse($this->due_date)->format('Y-m-d') : null,
             'is_overdue' => $isOverdue,

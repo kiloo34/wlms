@@ -18,6 +18,7 @@ import { useWorkflows } from '../../Workflows/hooks/useWorkflows';
 import { useTranslate } from '@/hooks/useTranslate';
 import { personLabel, usePeople } from '@/hooks/usePeople';
 import { ScheduleFields } from '../../shared/ScheduleFields';
+import { todayString } from '../../shared/schedule';
 
 interface ProjectFormDialogProps {
     open: boolean;
@@ -51,6 +52,7 @@ export function ProjectFormDialog({
     const [workflowId, setWorkflowId] = useState<string>('none');
     const [priorityId, setPriorityId] = useState<string>('none');
     const [leadId, setLeadId] = useState<string>('none');
+    const [issuedDate, setIssuedDate] = useState('');
     const [startDate, setStartDate] = useState('');
     const [endDate, setEndDate] = useState('');
 
@@ -71,6 +73,13 @@ export function ProjectFormDialog({
                 initialLead !== undefined && initialLead !== null
                     ? String(initialLead)
                     : 'none',
+            );
+            setIssuedDate(
+                project
+                    ? project.issued_date?.slice(0, 10) ||
+                          project.created_at?.slice(0, 10) ||
+                          ''
+                    : todayString(),
             );
             setStartDate(project?.start_date?.slice(0, 10) || '');
             setEndDate(project?.end_date?.slice(0, 10) || '');
@@ -116,6 +125,7 @@ export function ProjectFormDialog({
             workflow_id: payloadWorkflowId,
             priority_id: payloadPriorityId,
             lead_id: leadId === 'none' ? null : leadId,
+            issued_date: issuedDate || null,
             start_date: startDate || null,
             end_date: endDate || null,
         };
@@ -196,6 +206,8 @@ export function ProjectFormDialog({
                         </div>
                         <ScheduleFields
                             idPrefix="project"
+                            issuedDate={issuedDate}
+                            onIssuedDateChange={setIssuedDate}
                             startDate={startDate}
                             endDate={endDate}
                             onChange={(next) => {

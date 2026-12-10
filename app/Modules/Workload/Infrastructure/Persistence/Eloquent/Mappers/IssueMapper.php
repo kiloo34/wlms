@@ -46,6 +46,7 @@ final class IssueMapper
         $set('dueDate', $model->due_date?->format('Y-m-d'));
         $set('parentId', $model->parent_id);
         $set('workType', (string) ($model->work_type ?: 'project'));
+        $set('issuedDate', $model->issued_date?->format('Y-m-d') ?? $model->created_at?->format('Y-m-d'));
 
         return $issue;
     }
@@ -61,6 +62,7 @@ final class IssueMapper
             'sprint_id' => $issue->getSprintId()?->value,
             'status_id' => $issue->getStatusId()->value,
             'parent_id' => $issue->getParentId(),
+            'issued_date' => $issue->getIssuedDate(),
             'number' => $issue->getNumber()->getValue(),
             'title' => $issue->getTitle(),
             'description' => $issue->getDescription(),

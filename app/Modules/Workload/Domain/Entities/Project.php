@@ -30,6 +30,7 @@ final class Project
         private ?PriorityId $priorityId = null,
         private ?string $startDate = null,
         private ?string $endDate = null,
+        private ?string $issuedDate = null,
     ) {}
 
     public static function create(
@@ -43,6 +44,7 @@ final class Project
         ?PriorityId $priorityId = null,
         ?string $startDate = null,
         ?string $endDate = null,
+        ?string $issuedDate = null,
     ): self {
         $project = new self(
             $id,
@@ -57,6 +59,7 @@ final class Project
             $priorityId,
             $startDate,
             $endDate,
+            $issuedDate ?? date('Y-m-d'),
         );
 
         $project->recordEvent(new ProjectCreated(
@@ -94,6 +97,11 @@ final class Project
     {
         $this->startDate = $startDate;
         $this->endDate = $endDate;
+    }
+
+    public function changeIssuedDate(?string $issuedDate): void
+    {
+        $this->issuedDate = $issuedDate;
     }
 
     // Getters
@@ -150,6 +158,11 @@ final class Project
     public function getEndDate(): ?string
     {
         return $this->endDate;
+    }
+
+    public function getIssuedDate(): ?string
+    {
+        return $this->issuedDate;
     }
 
     public function getCreatedAt(): DateTimeImmutable

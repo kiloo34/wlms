@@ -164,8 +164,15 @@ final class ImportIssuesUseCase
                     }
                 }
 
+                $issuedDateRaw = $row['issued_date'] ?? $row['issued date'] ?? null;
                 $startDate = $row['start_date'] ?? $row['start date'] ?? null;
                 $dueDate = $row['due_date'] ?? $row['due date'] ?? null;
+
+                try {
+                    $issuedDate = $issuedDateRaw ? Carbon::parse($issuedDateRaw)->toDateString() : Carbon::now()->toDateString();
+                } catch (\Exception $e) {
+                    $issuedDate = Carbon::now()->toDateString();
+                }
 
                 try {
                     $startDate = $startDate ? Carbon::parse($startDate)->toDateString() : null;
@@ -194,6 +201,7 @@ final class ImportIssuesUseCase
                     'priority_id' => $priorityId,
                     'reporter_id' => $reporterId,
                     'assignee_id' => $assigneeId,
+                    'issued_date' => $issuedDate,
                     'start_date' => $startDate,
                     'due_date' => $dueDate,
                     'created_at' => $now,

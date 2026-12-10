@@ -53,6 +53,7 @@ final class CreateIssueHttpRequest extends FormRequest
             'sprint_id' => ['nullable', 'uuid'],
             'assignee_id' => ['nullable'],
             'original_estimate_seconds' => ['nullable', 'integer', 'min:0'],
+            'issued_date' => ['nullable', 'date'],
             'start_date' => ['nullable', 'date'],
             'due_date' => ['nullable', 'date', 'after_or_equal:start_date'],
             // Durasi (hari kalender, inklusif). Bila diisi bersama start_date dan

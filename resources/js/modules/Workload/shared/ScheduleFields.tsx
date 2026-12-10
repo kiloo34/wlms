@@ -11,6 +11,8 @@ import { RemainingDaysBadge } from './RemainingDaysBadge';
 
 interface ScheduleFieldsProps {
     idPrefix: string;
+    issuedDate?: string;
+    onIssuedDateChange?: (value: string) => void;
     startDate: string;
     endDate: string;
     onChange: (next: { startDate: string; endDate: string }) => void;
@@ -24,6 +26,8 @@ interface ScheduleFieldsProps {
  */
 export function ScheduleFields({
     idPrefix,
+    issuedDate,
+    onIssuedDateChange,
     startDate,
     endDate,
     onChange,
@@ -49,9 +53,27 @@ export function ScheduleFields({
         if (nextEnd) onChange({ startDate, endDate: nextEnd });
     };
 
+    const gridClass = onIssuedDateChange
+        ? 'grid grid-cols-1 gap-3 sm:grid-cols-2'
+        : 'grid grid-cols-1 gap-3 sm:grid-cols-3';
+
     return (
         <div className="space-y-2">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className={gridClass}>
+                {onIssuedDateChange && (
+                    <div className="space-y-2">
+                        <Label htmlFor={`${idPrefix}_issued_date`}>
+                            {t('Issued Date')}
+                        </Label>
+                        <Input
+                            id={`${idPrefix}_issued_date`}
+                            type="date"
+                            value={issuedDate ?? ''}
+                            onChange={(e) => onIssuedDateChange(e.target.value)}
+                            disabled={disabled}
+                        />
+                    </div>
+                )}
                 <div className="space-y-2">
                     <Label htmlFor={`${idPrefix}_start_date`}>
                         {t('Start Date')}

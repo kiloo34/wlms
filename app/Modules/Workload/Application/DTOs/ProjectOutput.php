@@ -22,6 +22,7 @@ final class ProjectOutput
         public readonly ?string $endDate = null,
         public readonly ?string $leadId = null,
         public readonly ?string $leadName = null,
+        public readonly ?string $issuedDate = null,
     ) {}
 
     public static function fromDomain(Project $project): self
@@ -39,6 +40,8 @@ final class ProjectOutput
             $project->getStartDate(),
             $project->getEndDate(),
             $project->getLeadId(),
+            null,
+            $project->getIssuedDate(),
         );
     }
 }

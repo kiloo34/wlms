@@ -20,7 +20,7 @@ final class GetProjectsUseCase
         $query = DB::table('projects')
             ->where('projects.workspace_id', $input->workspaceId)
             ->whereNull('projects.deleted_at')
-            ->select(['id', 'workspace_id', 'key', 'name', 'description', 'status', 'lead_id', 'priority_id', 'start_date', 'end_date'])
+            ->select(['id', 'workspace_id', 'key', 'name', 'description', 'status', 'lead_id', 'priority_id', 'issued_date', 'start_date', 'end_date', 'created_at'])
             ->addSelect([
                 'total_issues_count' => DB::table('issues')
                     ->selectRaw('count(*)')
@@ -91,6 +91,9 @@ final class GetProjectsUseCase
                 endDate: isset($row->end_date) && $row->end_date ? substr((string) $row->end_date, 0, 10) : null,
                 leadId: isset($row->lead_id) ? (string) $row->lead_id : null,
                 leadName: isset($row->lead_id) && isset($leadNames[$row->lead_id]) ? (string) $leadNames[$row->lead_id] : null,
+                issuedDate: isset($row->issued_date) && $row->issued_date
+                    ? substr((string) $row->issued_date, 0, 10)
+                    : (isset($row->created_at) && $row->created_at ? substr((string) $row->created_at, 0, 10) : null),
             );
         })->all();
     }

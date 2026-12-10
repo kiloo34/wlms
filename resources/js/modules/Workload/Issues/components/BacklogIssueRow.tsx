@@ -277,8 +277,16 @@ export const BacklogIssueRow: React.FC<BacklogIssueRowProps> = ({
           }
         : undefined;
 
-    const dateFormatted = issue.created_at
-        ? format(new Date(issue.created_at), 'MMM d')
+    const rawDisplayDate = issue.issued_date || issue.created_at;
+    const dateFormatted = rawDisplayDate
+        ? format(
+              new Date(
+                  rawDisplayDate.length === 10
+                      ? `${rawDisplayDate}T00:00:00`
+                      : rawDisplayDate,
+              ),
+              'MMM d',
+          )
         : '-';
     const typeName =
         lookups?.issueTypes?.find(
