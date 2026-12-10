@@ -299,3 +299,158 @@ test('room messages support cursor pagination for loading older messages', funct
         ->assertJsonCount(1, 'data')
         ->assertJsonPath('data.0.message', 'Pesan 1');
 });
+
+test('zero-access outsider receives empty room list even when other rooms and messages exist', function () {
+    [$bankUser, $miiUser, $outsiderUser, , $workspaceId, $projectId] = seedChatFixture();
+
+    $directRoom = $this->actingAs($bankUser)
+        ->postJson('/api/chat/rooms/direct', ['target_user_id' => $miiUser->id])
+        ->assertStatus(201);
+    $this->actingAs($bankUser)
+        ->postJson('/api/chat/rooms/'.$directRoom->json('data.id').'/messages', ['message' => 'Rahasia Bank Jatim'])
+        ->assertStatus(201);
+
+    $wsRoom = $this->actingAs($bankUser)
+        ->postJson('/api/chat/rooms/context', ['type' => 'workspace', 'context_id' => $workspaceId])
+        ->assertStatus(201);
+    $this->actingAs($bankUser)
+        ->postJson('/api/chat/rooms/'.$wsRoom->json('data.id').'/messages', ['message' => 'Diskusi Workspace'])
+        ->assertStatus(201);
+
+    $projRoom = $this->actingAs($bankUser)
+        ->postJson('/api/chat/rooms/context', ['type' => 'project', 'context_id' => $projectId])
+        ->assertStatus(201);
+    $this->actingAs($bankUser)
+        ->postJson('/api/chat/rooms/'.$projRoom->json('data.id').'/messages', ['message' => 'Diskusi Project'])
+        ->assertStatus(201);
+
+    $outsiderRooms = $this->actingAs($outsiderUser)->getJson('/api/chat/rooms')->assertStatus(200);
+    expect($outsiderRooms->json('data'))->toBe([]);
+});
+
+test('room list aggregates ignore soft-deleted messages and keep query count bounded across many contexts', function () {
+    [$bankUser, $miiUser, , , $workspaceId] = seedChatFixture();
+
+    $directRoom = $this->actingAs($bankUser)
+        ->postJson('/api/chat/rooms/direct', ['target_user_id' => $miiUser->id])
+        ->assertStatus(201);
+    $directRoomId = (string) $directRoom->json('data.id');
+
+    $wsRoom = $this->actingAs($bankUser)
+        ->postJson('/api/chat/rooms/context', ['type' => 'workspace', 'context_id' => $workspaceId])
+        ->assertStatus(201);
+    $wsRoomId = (string) $wsRoom->json('data.id');
+
+    $this->travel(1)->seconds();
+
+    // Kirim pesan valid lalu pesan lebih baru yang di-soft-delete -> last_message & unread harus pakai pesan valid.
+    $this->actingAs($bankUser)
+        ->postJson("/api/chat/rooms/{$directRoomId}/messages", ['message' => 'Pesan valid 1'])
+        ->assertStatus(201);
+    $this->travel(1)->seconds();
+    $deletedMsgRes = $this->actingAs($bankUser)
+        ->postJson("/api/chat/rooms/{$directRoomId}/messages", ['message' => 'Pesan dihapus'])
+        ->assertStatus(201);
+    $deletedMsgId = (string) $deletedMsgRes->json('data.id');
+    DB::table('chat_messages')->where('id', $deletedMsgId)->update(['deleted_at' => now()]);
+
+    $this->actingAs($bankUser)
+        ->postJson("/api/chat/rooms/{$wsRoomId}/messages", ['message' => 'Update workspace'])
+        ->assertStatus(201);
+
+    // Tambah 12 workspace & 12 project tambahan untuk memastikan query tetap O(1), bukan N+1.
+    for ($i = 1; $i <= 12; $i++) {
+        $extraWsId = (string) Str::uuid();
+        DB::table('workspaces')->insert([
+            'id' => $extraWsId,
+            'owner_group_id' => (string) Str::uuid(),
+            'name' => "Extra WS {$i}",
+            'status' => 'ACTIVE',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('workspace_members')->insert([
+            'workspace_id' => $extraWsId,
+            'user_id' => $miiUser->id,
+            'role' => 'member',
+            'daily_capacity_hours' => 8,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('projects')->insert([
+            'id' => (string) Str::uuid(),
+            'workspace_id' => $extraWsId,
+            'key' => "EX{$i}",
+            'name' => "Extra Project {$i}",
+            'status' => 'ACTIVE',
+            'lead_id' => $miiUser->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    $roomsRes = $this->actingAs($miiUser)->getJson('/api/chat/rooms')->assertStatus(200);
+    $queryCount = count(DB::getQueryLog());
+    DB::disableQueryLog();
+
+    $roomsById = collect($roomsRes->json('data'))->keyBy('id');
+    expect($roomsById->get($directRoomId)['last_message']['message'])->toBe('Pesan valid 1')
+        ->and($roomsById->get($directRoomId)['unread_count'])->toBe(1)
+        ->and($roomsById->get($wsRoomId)['unread_count'])->toBe(1)
+        ->and($queryCount)->toBeLessThanOrEqual(25);
+});
+
+test('archived workspaces and projects in archived workspaces are excluded from chat contexts and rooms', function () {
+    [$bankUser] = seedChatFixture();
+
+    $archivedWsId = (string) Str::uuid();
+    DB::table('workspaces')->insert([
+        'id' => $archivedWsId,
+        'owner_group_id' => $bankUser->org_unit_id,
+        'name' => 'Archived Core',
+        'status' => 'ARCHIVED',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+    DB::table('workspace_members')->insert([
+        'workspace_id' => $archivedWsId,
+        'user_id' => $bankUser->id,
+        'role' => 'member',
+        'daily_capacity_hours' => 8,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $projectInArchivedWsId = (string) Str::uuid();
+    DB::table('projects')->insert([
+        'id' => $projectInArchivedWsId,
+        'workspace_id' => $archivedWsId,
+        'key' => 'ARCH',
+        'name' => 'Project Di Workspace Arsip',
+        'status' => 'ACTIVE',
+        'lead_id' => $bankUser->id,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    // Pre-existing room untuk workspace yang kini diarsipkan tidak boleh ikut muncul.
+    DB::table('chat_rooms')->insert([
+        'id' => (string) Str::uuid(),
+        'type' => 'workspace',
+        'name' => 'Archived Core',
+        'context_id' => $archivedWsId,
+        'direct_pair_key' => null,
+        'created_by' => $bankUser->id,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $contextsRes = $this->actingAs($bankUser)->getJson('/api/chat/contexts')->assertStatus(200);
+    expect(collect($contextsRes->json('data.workspaces'))->pluck('id')->all())->not->toContain($archivedWsId)
+        ->and(collect($contextsRes->json('data.projects'))->pluck('id')->all())->not->toContain($projectInArchivedWsId);
+
+    $roomsRes = $this->actingAs($bankUser)->getJson('/api/chat/rooms')->assertStatus(200);
+    expect(collect($roomsRes->json('data'))->pluck('context_id')->all())->not->toContain($archivedWsId);
+});
