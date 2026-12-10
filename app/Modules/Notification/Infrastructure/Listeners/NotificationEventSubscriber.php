@@ -7,6 +7,8 @@ namespace App\Modules\Notification\Infrastructure\Listeners;
 use App\Modules\Collaboration\Domain\Events\CommentAdded;
 use App\Modules\Identity\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use App\Modules\Notification\Domain\Events\NewNotification;
+use App\Modules\Notification\Infrastructure\Broadcasting\IssueCommentUpdated;
+use App\Modules\Notification\Infrastructure\Broadcasting\ProjectBoardUpdated;
 use App\Modules\Notification\Infrastructure\Persistence\Eloquent\Models\NotificationModel;
 use App\Modules\Workload\Application\Services\WorkloadAccessChecker;
 use App\Modules\Workload\Domain\Events\IssueAssigned;
@@ -22,6 +24,11 @@ final class NotificationEventSubscriber
 {
     public function handleIssueAssigned(IssueAssigned $event): void
     {
+        $projectId = IssueModel::whereKey($event->issueId)->value('project_id');
+        if ($projectId !== null) {
+            broadcast(new ProjectBoardUpdated((string) $projectId, $event->issueId, 'assigned'));
+        }
+
         if ($event->assigneeId === null) {
             return;
         }
@@ -44,7 +51,9 @@ final class NotificationEventSubscriber
 
     public function handleCommentAdded(CommentAdded $event): void
     {
-        $issue = IssueModel::select('reporter_id', 'project_id')->find($event->issueId);
+        broadcast(new IssueCommentUpdated($event->issueId, $event->commentId));
+
+        $issue = IssueModel::select('reporter_id')->find($event->issueId);
 
         // 1. Notify reporter if different from author
         if ($issue !== null && $issue->reporter_id !== null && (string) $issue->reporter_id !== $event->authorId) {
@@ -117,7 +126,11 @@ final class NotificationEventSubscriber
 
     public function handleIssueTransitioned(IssueTransitioned $event): void
     {
-        $issue = IssueModel::select('assignee_id')->find($event->issueId);
+        $issue = IssueModel::select('project_id', 'assignee_id')->find($event->issueId);
+
+        if ($issue !== null) {
+            broadcast(new ProjectBoardUpdated((string) $issue->project_id, $event->issueId, 'transitioned'));
+        }
 
         if ($issue === null || $issue->assignee_id === null) {
             return;

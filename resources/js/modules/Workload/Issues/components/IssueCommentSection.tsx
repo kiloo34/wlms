@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { format } from 'date-fns';
-import { MessageSquare, Send } from 'lucide-react';
+import { Eye, AtSign, MessageSquare, Send, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useIssueComments } from '../hooks/useIssueComments';
+import { useIssuePresence } from '@/hooks/useIssuePresence';
 import { useTranslate } from '@/hooks/useTranslate';
 import { ReferenceText } from '../../shared/ReferenceText';
 import {
@@ -22,6 +23,7 @@ export const IssueCommentSection: React.FC<IssueCommentSectionProps> = ({
     const { t } = useTranslate();
     const { comments, isLoading, addComment, isAdding } =
         useIssueComments(issueId);
+    const { viewers } = useIssuePresence(issueId);
 
     const [newComment, setNewComment] = useState('');
 
@@ -36,10 +38,18 @@ export const IssueCommentSection: React.FC<IssueCommentSectionProps> = ({
     return (
         <div className="mt-4 space-y-6">
             <div className="space-y-4">
-                <h3 className="flex items-center gap-1.5 text-sm font-medium">
-                    <MessageSquare className="text-muted-foreground h-4 w-4" />
-                    <span>{t('Comments')}</span>
-                </h3>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="flex items-center gap-1.5 text-sm font-medium">
+                        <MessageSquare className="text-muted-foreground h-4 w-4" />
+                        <span>{t('Comments')}</span>
+                    </h3>
+                    {viewers.length > 0 && (
+                        <div className="text-muted-foreground flex items-center gap-1.5 text-xs">
+                            <Eye className="h-3.5 w-3.5" />
+                            <span>{viewers.map((v) => v.name).join(', ')}</span>
+                        </div>
+                    )}
+                </div>
 
                 {isLoading ? (
                     <div className="text-muted-foreground py-4 text-center text-sm">
