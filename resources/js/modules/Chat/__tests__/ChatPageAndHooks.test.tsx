@@ -361,7 +361,71 @@ describe('Live Chat Hooks & Page', () => {
 
         expect(await screen.findByText('Pesan lama')).toBeInTheDocument();
         expect(getSpy).toHaveBeenCalledWith('/api/chat/rooms/room-1/messages', {
-            params: { before: '2026-12-01T10:05:00Z' },
+            params: { before: '2026-12-01T10:05:00Z', before_id: 'msg-new' },
+        });
+    });
+
+    it('re-invalidates rooms after incoming message read receipt resolves and swallows read errors', async () => {
+        const queryClient = new QueryClient({
+            defaultOptions: { queries: { retry: false } },
+        });
+        const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
+        vi.spyOn(axios, 'get').mockResolvedValue({
+            data: { data: [], meta: { has_more: false } },
+        });
+
+        let resolveRead!: () => void;
+        const postSpy = vi
+            .spyOn(axios, 'post')
+            .mockImplementationOnce(
+                () =>
+                    new Promise<unknown>((resolve) => {
+                        resolveRead = () => resolve({ data: { status: 'ok' } });
+                    }),
+            )
+            .mockRejectedValueOnce(new Error('Network error'));
+
+        const wrapper = ({ children }: { children: ReactNode }) => (
+            <QueryClientProvider client={queryClient}>
+                {children}
+            </QueryClientProvider>
+        );
+
+        renderHook(() => useChatRoom('room-xyz', { id: 1, name: 'Andi' }), {
+            wrapper,
+        });
+
+        act(() => {
+            listenHandlers['.chat.message.sent']?.({ sender_id: 2 });
+        });
+
+        expect(postSpy).toHaveBeenCalledWith('/api/chat/rooms/room-xyz/read');
+        const initialRoomInvalidations = invalidateSpy.mock.calls.filter(
+            ([arg]) =>
+                JSON.stringify(arg?.queryKey) ===
+                JSON.stringify(['chat', 'rooms']),
+        ).length;
+
+        await act(async () => {
+            resolveRead();
+            await Promise.resolve();
+        });
+
+        const afterResolveInvalidations = invalidateSpy.mock.calls.filter(
+            ([arg]) =>
+                JSON.stringify(arg?.queryKey) ===
+                JSON.stringify(['chat', 'rooms']),
+        ).length;
+        expect(afterResolveInvalidations).toBeGreaterThan(
+            initialRoomInvalidations,
+        );
+
+        // Second event rejects -> no unhandled rejection thrown.
+        act(() => {
+            listenHandlers['.chat.message.sent']?.({ sender_id: 2 });
+        });
+        await act(async () => {
+            await Promise.resolve();
         });
     });
 

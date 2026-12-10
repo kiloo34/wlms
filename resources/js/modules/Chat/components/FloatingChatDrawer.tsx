@@ -1,29 +1,25 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
     ArrowLeft,
-    Briefcase,
-    FolderKanban,
     Maximize2,
     MessageSquare,
     MessageSquarePlus,
     Minus,
-    User,
     Users,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useTranslate } from '@/hooks/useTranslate';
-import { useChatRoom, useChatRooms, useMarkRoomRead } from '../hooks/useChat';
-import type { ChatRoom, ChatRoomType } from '../types';
-import { ChatThread, formatShortTime } from './ChatThread';
+import {
+    useAutoMarkRoomRead,
+    useChatRoom,
+    useChatRooms,
+} from '../hooks/useChat';
+import type { ChatRoom } from '../types';
+import { ChatRoomListItem } from './ChatRoomListItem';
+import { ChatThread } from './ChatThread';
 import { NewChatDialog } from './NewChatDialog';
-
-function CompactRoomIcon({ type }: { type: ChatRoomType }) {
-    if (type === 'workspace') return <Briefcase className="h-3.5 w-3.5" />;
-    if (type === 'project') return <FolderKanban className="h-3.5 w-3.5" />;
-    return <User className="h-3.5 w-3.5" />;
-}
 
 export function FloatingChatDrawer() {
     const { t } = useTranslate();
@@ -57,8 +53,6 @@ export function FloatingChatDrawer() {
         notifyTyping,
     } = useChatRoom(activeRoomId, currentUser);
 
-    const markRoomRead = useMarkRoomRead();
-
     const selectedRoom: ChatRoom | null = useMemo(
         () => rooms.find((r) => r.id === selectedRoomId) ?? null,
         [rooms, selectedRoomId],
@@ -69,13 +63,7 @@ export function FloatingChatDrawer() {
         [rooms],
     );
 
-    useEffect(() => {
-        if (!open || !selectedRoomId) return;
-        const room = rooms.find((r) => r.id === selectedRoomId);
-        if (room && room.unread_count > 0 && !markRoomRead.isPending) {
-            markRoomRead.mutate(selectedRoomId);
-        }
-    }, [open, selectedRoomId, rooms]);
+    useAutoMarkRoomRead(activeRoomId, rooms);
 
     if (!isEnabled) {
         return null;
@@ -205,47 +193,12 @@ export function FloatingChatDrawer() {
                                 </p>
                             ) : (
                                 rooms.map((room) => (
-                                    <button
+                                    <ChatRoomListItem
                                         key={room.id}
-                                        type="button"
-                                        onClick={() =>
-                                            setSelectedRoomId(room.id)
-                                        }
-                                        className="hover:bg-muted/60 flex w-full items-start gap-2.5 px-3 py-2.5 text-left transition-colors"
-                                    >
-                                        <div className="bg-primary/10 text-primary mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full">
-                                            <CompactRoomIcon type={room.type} />
-                                        </div>
-                                        <div className="min-w-0 flex-1">
-                                            <div className="flex items-center justify-between gap-2">
-                                                <span className="truncate text-sm font-medium">
-                                                    {room.name}
-                                                </span>
-                                                <span className="text-muted-foreground shrink-0 text-[10px]">
-                                                    {formatShortTime(
-                                                        room.last_message
-                                                            ?.created_at ??
-                                                            room.updated_at,
-                                                    )}
-                                                </span>
-                                            </div>
-                                            <div className="mt-0.5 flex items-center justify-between gap-2">
-                                                <p className="text-muted-foreground truncate text-xs">
-                                                    {room.last_message
-                                                        ? `${room.last_message.sender_name}: ${room.last_message.message}`
-                                                        : room.subtitle}
-                                                </p>
-                                                {room.unread_count > 0 && (
-                                                    <Badge
-                                                        variant="default"
-                                                        className="h-4 min-w-4 shrink-0 justify-center px-1 text-[10px]"
-                                                    >
-                                                        {room.unread_count}
-                                                    </Badge>
-                                                )}
-                                            </div>
-                                        </div>
-                                    </button>
+                                        room={room}
+                                        compact
+                                        onSelect={setSelectedRoomId}
+                                    />
                                 ))
                             )}
                         </div>

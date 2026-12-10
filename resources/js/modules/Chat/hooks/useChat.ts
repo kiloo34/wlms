@@ -67,12 +67,19 @@ export function useChatRoom(
         has_more: boolean;
     }>({
         queryKey: ['chat', 'rooms', roomId, 'messages'],
-        initialPageParam: undefined as string | undefined,
+        initialPageParam: undefined as
+            | { before: string; before_id: string }
+            | undefined,
         queryFn: async ({ pageParam }) => {
             const { data } = await axios.get(
                 `/api/chat/rooms/${roomId}/messages`,
                 {
-                    params: pageParam ? { before: pageParam } : undefined,
+                    params: pageParam
+                        ? {
+                              before: pageParam.before,
+                              before_id: pageParam.before_id,
+                          }
+                        : undefined,
                 },
             );
             return {
@@ -81,10 +88,11 @@ export function useChatRoom(
             };
         },
         getNextPageParam: (lastPage) => {
-            if (!lastPage.has_more || lastPage.messages.length === 0) {
+            const oldest = lastPage.messages[0];
+            if (!lastPage.has_more || !oldest?.created_at) {
                 return undefined;
             }
-            return lastPage.messages[0]?.created_at ?? undefined;
+            return { before: oldest.created_at, before_id: oldest.id };
         },
         enabled: !!roomId,
     });
@@ -142,7 +150,14 @@ export function useChatRoom(
                     payload?.sender_id !== undefined &&
                     payload.sender_id !== currentUser?.id
                 ) {
-                    void axios.post(`/api/chat/rooms/${roomId}/read`);
+                    void axios
+                        .post(`/api/chat/rooms/${roomId}/read`)
+                        .then(() =>
+                            queryClient.invalidateQueries({
+                                queryKey: ['chat', 'rooms'],
+                            }),
+                        )
+                        .catch(() => {});
                 }
             })
             .listenForWhisper('typing', (user: ChatPresenceUser) => {
@@ -315,4 +330,23 @@ export function useMarkRoomRead() {
             void queryClient.invalidateQueries({ queryKey: ['chat', 'rooms'] });
         },
     });
+}
+
+export function useAutoMarkRoomRead(
+    activeRoomId: string | null,
+    rooms: ChatRoom[],
+) {
+    const { mutate: markRead, isPending } = useMarkRoomRead();
+    const lastMarkedKeyRef = useRef<string | null>(null);
+
+    useEffect(() => {
+        if (!activeRoomId) return;
+        const room = rooms.find((r) => r.id === activeRoomId);
+        if (!room || room.unread_count <= 0 || isPending) return;
+
+        const key = `${activeRoomId}:${room.unread_count}:${room.updated_at ?? ''}`;
+        if (lastMarkedKeyRef.current === key) return;
+        lastMarkedKeyRef.current = key;
+        markRead(activeRoomId);
+    }, [activeRoomId, rooms, isPending, markRead]);
 }
