@@ -26,13 +26,20 @@ export const initEcho = () => {
         const scheme =
             import.meta.env.VITE_REVERB_SCHEME ??
             (window.location.protocol === 'https:' ? 'https' : 'http');
+        const parsedPort = import.meta.env.VITE_REVERB_PORT
+            ? Number(import.meta.env.VITE_REVERB_PORT)
+            : undefined;
+        const wsPort =
+            parsedPort && !Number.isNaN(parsedPort) ? parsedPort : 8080;
+        const wssPort =
+            parsedPort && !Number.isNaN(parsedPort) ? parsedPort : 443;
 
         window.Echo = new Echo({
             broadcaster: 'reverb',
             key: appKey,
             wsHost: import.meta.env.VITE_REVERB_HOST,
-            wsPort: import.meta.env.VITE_REVERB_PORT ?? 8080,
-            wssPort: import.meta.env.VITE_REVERB_PORT ?? 443,
+            wsPort,
+            wssPort,
             forceTLS: scheme === 'https',
             enabledTransports: ['ws', 'wss'],
             // Enable sanctum authorizer for private channels
@@ -43,10 +50,20 @@ export const initEcho = () => {
                         callback: (error: Error | null, authData: any) => void,
                     ) => {
                         axios
-                            .post('/broadcasting/auth', {
-                                socket_id: socketId,
-                                channel_name: channel.name,
-                            })
+                            .post(
+                                '/broadcasting/auth',
+                                {
+                                    socket_id: socketId,
+                                    channel_name: channel.name,
+                                },
+                                {
+                                    withCredentials: true,
+                                    headers: {
+                                        'X-Requested-With': 'XMLHttpRequest',
+                                        Accept: 'application/json',
+                                    },
+                                },
+                            )
                             .then((response) => {
                                 callback(null, response.data);
                             })

@@ -12,6 +12,8 @@ use App\Modules\Chat\Infrastructure\Persistence\Eloquent\Models\ChatMessageModel
 use App\Modules\Chat\Infrastructure\Persistence\Eloquent\Models\ChatParticipantModel;
 use App\Modules\Chat\Infrastructure\Persistence\Eloquent\Models\ChatRoomModel;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 final class ChatMessageRecorder
 {
@@ -26,7 +28,7 @@ final class ChatMessageRecorder
         string $type = 'text',
         ?array $attachment = null,
     ): array {
-        /** @var array{msg: ChatMessageModel, att: ChatAttachmentModel|null} $created */
+        /** @var array{msg: ChatMessageModel, att: ChatAttachmentModel|null, recipientIds: list<int>} $created */
         $created = DB::transaction(function () use ($senderId, $roomId, $message, $type, $attachment): array {
             $now = now();
 
@@ -57,21 +59,29 @@ final class ChatMessageRecorder
                 ->where('id', $roomId)
                 ->update(['updated_at' => $now]);
 
-            ChatMessageSent::dispatch($roomId, (string) $msg->id, $senderId);
-
             $room = ChatRoomModel::query()->find($roomId, ['id', 'type', 'context_id']);
-            foreach ($this->resolveActiveRecipientIds($room, $senderId) as $recipientId) {
-                ChatRoomUpdated::dispatch($recipientId, $roomId, (string) $msg->id);
-            }
 
             return [
                 'msg' => $msg->load('sender:id,name'),
                 'att' => $att,
+                'recipientIds' => $this->resolveActiveRecipientIds($room, $senderId),
             ];
         });
 
         $msg = $created['msg'];
         $att = $created['att'];
+
+        try {
+            ChatMessageSent::dispatch($roomId, (string) $msg->id, $senderId);
+            foreach ($created['recipientIds'] as $recipientId) {
+                ChatRoomUpdated::dispatch($recipientId, $roomId, (string) $msg->id);
+            }
+        } catch (Throwable $e) {
+            Log::warning('Chat broadcast failed.', [
+                'room_id' => $roomId,
+                'error' => $e->getMessage(),
+            ]);
+        }
 
         return [
             'id' => (string) $msg->id,

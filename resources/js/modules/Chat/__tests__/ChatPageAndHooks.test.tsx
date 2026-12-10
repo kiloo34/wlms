@@ -621,4 +621,45 @@ describe('Live Chat Hooks & Page', () => {
             ).not.toBeInTheDocument();
         });
     });
+
+    it('useChatRoom invalidates chat rooms when another user triggers .chat.room.read', () => {
+        const queryClient = new QueryClient({
+            defaultOptions: { queries: { retry: false } },
+        });
+        const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
+        vi.spyOn(axios, 'get').mockResolvedValue({
+            data: { data: [], meta: { has_more: false } },
+        });
+
+        const wrapper = ({ children }: { children: ReactNode }) => (
+            <QueryClientProvider client={queryClient}>
+                {children}
+            </QueryClientProvider>
+        );
+
+        renderHook(
+            () => useChatRoom('room-read-evt', { id: 1, name: 'Andi' }),
+            {
+                wrapper,
+            },
+        );
+
+        expect(listenHandlers['.chat.room.read']).toBeTypeOf('function');
+
+        // Self read event should be ignored
+        act(() => {
+            listenHandlers['.chat.room.read']?.({ reader_id: 1 });
+        });
+        expect(invalidateSpy).not.toHaveBeenCalledWith({
+            queryKey: ['chat', 'rooms'],
+        });
+
+        // Peer read event triggers invalidation to refresh CheckCheck read marks
+        act(() => {
+            listenHandlers['.chat.room.read']?.({ reader_id: 2 });
+        });
+        expect(invalidateSpy).toHaveBeenCalledWith({
+            queryKey: ['chat', 'rooms'],
+        });
+    });
 });

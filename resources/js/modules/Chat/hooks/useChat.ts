@@ -15,8 +15,51 @@ import type {
     ChatUser,
 } from '../types';
 
+type EchoConnectionLike = {
+    state?: string;
+    bind?: (event: string, cb: () => void) => void;
+    unbind?: (event: string, cb: () => void) => void;
+};
+
+type EchoInstanceLike = {
+    connector?: {
+        pusher?: {
+            connection?: EchoConnectionLike;
+        };
+    };
+};
+
+function subscribeEchoConnection(
+    echo: unknown,
+    onChange: (connected: boolean) => void,
+): () => void {
+    const conn = (echo as EchoInstanceLike | null)?.connector?.pusher
+        ?.connection;
+    if (!conn?.bind) {
+        onChange(false);
+        return () => {};
+    }
+
+    onChange(conn.state === 'connected');
+    const onConnected = () => onChange(true);
+    const onDisconnected = () => onChange(false);
+
+    conn.bind('connected', onConnected);
+    conn.bind('disconnected', onDisconnected);
+    conn.bind('unavailable', onDisconnected);
+    conn.bind('failed', onDisconnected);
+
+    return () => {
+        conn.unbind?.('connected', onConnected);
+        conn.unbind?.('disconnected', onDisconnected);
+        conn.unbind?.('unavailable', onDisconnected);
+        conn.unbind?.('failed', onDisconnected);
+    };
+}
+
 export function useChatRooms(currentUserId?: number) {
     const queryClient = useQueryClient();
+    const [wsConnected, setWsConnected] = useState(false);
 
     const query = useQuery<ChatRoom[]>({
         queryKey: ['chat', 'rooms'],
@@ -25,14 +68,23 @@ export function useChatRooms(currentUserId?: number) {
             return data?.data ?? [];
         },
         enabled: !!currentUserId,
+        refetchInterval: wsConnected ? false : 8000,
+        refetchIntervalInBackground: false,
     });
 
     useEffect(() => {
-        if (!currentUserId) return;
+        if (!currentUserId) {
+            setWsConnected(false);
+            return;
+        }
 
         const echo = initEcho();
-        if (!echo) return;
+        if (!echo) {
+            setWsConnected(false);
+            return;
+        }
 
+        const unbindConn = subscribeEchoConnection(echo, setWsConnected);
         const channelName = `user.${currentUserId}`;
         const channel = echo.private(channelName);
 
@@ -42,6 +94,7 @@ export function useChatRooms(currentUserId?: number) {
 
         // Channel user.{id} dipakai bersama useNotifications; hentikan event ini saja.
         return () => {
+            unbindConn();
             channel.stopListening('.chat.room.updated');
         };
     }, [currentUserId, queryClient]);
@@ -56,6 +109,7 @@ export function useChatRoom(
     const queryClient = useQueryClient();
     const [onlineUsers, setOnlineUsers] = useState<ChatPresenceUser[]>([]);
     const [typingUser, setTypingUser] = useState<ChatPresenceUser | null>(null);
+    const [wsConnected, setWsConnected] = useState(false);
     const channelRef = useRef<{
         whisper?: (event: string, data: unknown) => void;
     } | null>(null);
@@ -94,6 +148,8 @@ export function useChatRoom(
             return { before: oldest.created_at, before_id: oldest.id };
         },
         enabled: !!roomId,
+        refetchInterval: wsConnected ? false : 3000,
+        refetchIntervalInBackground: false,
     });
 
     const messages = useMemo(() => {
@@ -112,13 +168,18 @@ export function useChatRoom(
         if (!roomId) {
             setOnlineUsers([]);
             setTypingUser(null);
+            setWsConnected(false);
             channelRef.current = null;
             return;
         }
 
         const echo = initEcho();
-        if (!echo) return;
+        if (!echo) {
+            setWsConnected(false);
+            return;
+        }
 
+        const unbindConn = subscribeEchoConnection(echo, setWsConnected);
         const channelName = `chat.room.${roomId}`;
         const channel = echo.join(channelName);
         channelRef.current = channel as unknown as {
@@ -182,10 +243,12 @@ export function useChatRoom(
                 clearTimeout(typingTimeoutRef.current);
                 typingTimeoutRef.current = null;
             }
+            unbindConn();
             channelRef.current = null;
             echo.leave(channelName);
             setOnlineUsers([]);
             setTypingUser(null);
+            setWsConnected(false);
         };
     }, [roomId, currentUser?.id, queryClient]);
 
