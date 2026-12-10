@@ -8,7 +8,6 @@ import {
     Users,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useTranslate } from '@/hooks/useTranslate';
 import {
@@ -75,50 +74,53 @@ export function FloatingChatDrawer() {
                 <Button
                     type="button"
                     onClick={() => setOpen(true)}
-                    className="fixed right-4 bottom-4 z-40 h-11 gap-2 rounded-full px-4 shadow-lg"
+                    className="fixed right-4 bottom-4 z-40 h-10 gap-2 rounded-xl bg-blue-600 px-4 text-white shadow-md transition-colors duration-150 hover:bg-blue-700"
                     data-testid="floating-chat-trigger"
                 >
-                    <MessageSquare className="h-4 w-4" />
+                    <MessageSquare className="h-4 w-4" strokeWidth={1.5} />
                     <span className="text-sm font-medium">
                         {t('Live Chat')}
                     </span>
                     {totalUnread > 0 && (
-                        <Badge
-                            variant="destructive"
-                            className="h-5 min-w-5 justify-center px-1.5 text-[11px]"
-                        >
+                        <span className="bg-destructive text-destructive-foreground rounded-md px-1.5 py-0.5 font-mono text-xs leading-none font-medium tabular-nums">
                             {totalUnread}
-                        </Badge>
+                        </span>
                     )}
                 </Button>
             ) : (
                 <div
-                    className="bg-card fixed right-4 bottom-4 z-40 flex h-[520px] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl border shadow-xl sm:w-[380px]"
+                    className="border-border/80 bg-card fixed right-4 bottom-4 z-40 flex h-[520px] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl border shadow-lg sm:w-[380px]"
                     data-testid="floating-chat-drawer"
                 >
-                    <header className="flex items-center justify-between border-b px-3 py-2.5">
+                    <header className="border-border/70 flex h-12 items-center justify-between border-b px-3">
                         <div className="flex min-w-0 items-center gap-2">
                             {selectedRoom && (
                                 <Button
                                     type="button"
                                     variant="ghost"
                                     size="icon"
-                                    className="h-7 w-7"
+                                    className="h-8 w-8"
                                     onClick={() => setSelectedRoomId(null)}
                                     aria-label="Back"
                                 >
-                                    <ArrowLeft className="h-4 w-4" />
+                                    <ArrowLeft
+                                        className="h-4 w-4"
+                                        strokeWidth={1.5}
+                                    />
                                 </Button>
                             )}
                             <div className="min-w-0">
-                                <p className="truncate text-sm font-semibold">
+                                <p className="truncate text-sm font-medium">
                                     {selectedRoom
                                         ? selectedRoom.name
                                         : t('Live Chat')}
                                 </p>
                                 {selectedRoom && (
-                                    <p className="text-muted-foreground flex items-center gap-1 text-[11px]">
-                                        <Users className="h-3 w-3" />
+                                    <p className="text-muted-foreground flex items-center gap-1 font-mono text-xs tabular-nums">
+                                        <Users
+                                            className="h-3.5 w-3.5"
+                                            strokeWidth={1.5}
+                                        />
                                         {onlineUsers.length} {t('online')}
                                     </p>
                                 )}
@@ -131,19 +133,22 @@ export function FloatingChatDrawer() {
                                     type="button"
                                     variant="ghost"
                                     size="icon"
-                                    className="h-7 w-7"
+                                    className="h-8 w-8"
                                     onClick={() => setNewChatOpen(true)}
                                     title={t('New Chat')}
                                     aria-label={t('New Chat')}
                                 >
-                                    <MessageSquarePlus className="h-4 w-4" />
+                                    <MessageSquarePlus
+                                        className="h-4 w-4"
+                                        strokeWidth={1.5}
+                                    />
                                 </Button>
                             )}
                             <Button
                                 type="button"
                                 variant="ghost"
                                 size="icon"
-                                className="h-7 w-7"
+                                className="h-8 w-8"
                                 asChild
                                 title={t('Open full view')}
                             >
@@ -151,19 +156,22 @@ export function FloatingChatDrawer() {
                                     href="/chat"
                                     aria-label={t('Open full view')}
                                 >
-                                    <Maximize2 className="h-3.5 w-3.5" />
+                                    <Maximize2
+                                        className="h-4 w-4"
+                                        strokeWidth={1.5}
+                                    />
                                 </Link>
                             </Button>
                             <Button
                                 type="button"
                                 variant="ghost"
                                 size="icon"
-                                className="h-7 w-7"
+                                className="h-8 w-8"
                                 onClick={() => setOpen(false)}
                                 title={t('Minimize')}
                                 aria-label={t('Minimize')}
                             >
-                                <Minus className="h-4 w-4" />
+                                <Minus className="h-4 w-4" strokeWidth={1.5} />
                             </Button>
                         </div>
                     </header>
