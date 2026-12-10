@@ -36,6 +36,10 @@ final class GetChatRoomsForUserQuery
             ->pluck('chat_room_id')
             ->all();
 
+        if ($directRoomIds === [] && $workspaceMap === [] && $projectMap === []) {
+            return [];
+        }
+
         $rooms = ChatRoomModel::query()
             ->when($onlyRoomId !== null, fn ($q) => $q->where('id', $onlyRoomId))
             ->where(function ($q) use ($directRoomIds, $workspaceMap, $projectMap): void {
@@ -66,12 +70,6 @@ final class GetChatRoomsForUserQuery
 
         $roomIds = $rooms->pluck('id')->all();
 
-        $myLastReadMap = ChatParticipantModel::query()
-            ->where('user_id', $userId)
-            ->whereIn('chat_room_id', $roomIds)
-            ->pluck('last_read_at', 'chat_room_id')
-            ->all();
-
         // Peer names untuk room 1-on-1 (direct).
         $directIds = $rooms->where('type', ChatRoomType::DIRECT->value)->pluck('id')->all();
         $peersByRoom = [];
@@ -92,29 +90,45 @@ final class GetChatRoomsForUserQuery
             }
         }
 
-        // Ambil pesan terakhir tiap room (non-deleted) dalam satu batch.
-        $latestMessages = ChatMessageModel::query()
-            ->with('sender:id,name')
+        // Ambil 1 pesan terakhir non-deleted tiap room via window function agar hemat memori.
+        $rankedSub = DB::table('chat_messages')
+            ->select('id')
+            ->selectRaw('ROW_NUMBER() OVER (PARTITION BY chat_room_id ORDER BY created_at DESC, id DESC) AS rn')
             ->whereIn('chat_room_id', $roomIds)
-            ->orderByDesc('created_at')
-            ->get()
-            ->unique('chat_room_id')
-            ->keyBy('chat_room_id');
+            ->whereNull('deleted_at');
 
-        // Hitung unread message per room.
-        $unreadCounts = [];
-        $unreadCandidates = ChatMessageModel::query()
-            ->whereIn('chat_room_id', $roomIds)
-            ->where('sender_id', '!=', $userId)
-            ->get(['chat_room_id', 'created_at']);
+        $latestMessageIds = DB::query()
+            ->fromSub($rankedSub, 'ranked_messages')
+            ->where('rn', 1)
+            ->pluck('id')
+            ->all();
 
-        foreach ($unreadCandidates as $msg) {
-            $roomId = (string) $msg->chat_room_id;
-            $lastRead = $myLastReadMap[$roomId] ?? null;
-            if ($lastRead === null || ($msg->created_at !== null && $msg->created_at->gt($lastRead))) {
-                $unreadCounts[$roomId] = ($unreadCounts[$roomId] ?? 0) + 1;
-            }
-        }
+        $latestMessages = $latestMessageIds === []
+            ? collect()
+            : ChatMessageModel::query()
+                ->with('sender:id,name')
+                ->whereIn('id', $latestMessageIds)
+                ->get()
+                ->keyBy('chat_room_id');
+
+        // Hitung unread message per room langsung di SQL (non-deleted).
+        $unreadCounts = DB::table('chat_messages as cm')
+            ->leftJoin('chat_participants as cp', function ($join) use ($userId): void {
+                $join->on('cp.chat_room_id', '=', 'cm.chat_room_id')
+                    ->where('cp.user_id', '=', $userId);
+            })
+            ->whereIn('cm.chat_room_id', $roomIds)
+            ->whereNull('cm.deleted_at')
+            ->where('cm.sender_id', '!=', $userId)
+            ->where(function ($q): void {
+                $q->whereNull('cp.last_read_at')
+                    ->orWhereColumn('cm.created_at', '>', 'cp.last_read_at');
+            })
+            ->groupBy('cm.chat_room_id')
+            ->select('cm.chat_room_id as chat_room_id', DB::raw('COUNT(*) as unread_count'))
+            ->pluck('unread_count', 'chat_room_id')
+            ->map(fn ($count): int => (int) $count)
+            ->all();
 
         $formatted = $rooms->map(function (ChatRoomModel $room) use (
             $workspaceMap,
