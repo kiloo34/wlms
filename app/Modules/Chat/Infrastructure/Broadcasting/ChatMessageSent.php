@@ -7,7 +7,7 @@ namespace App\Modules\Chat\Infrastructure\Broadcasting;
 use Illuminate\Broadcasting\Channel;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PresenceChannel;
-use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
+use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
@@ -15,7 +15,7 @@ use Illuminate\Queue\SerializesModels;
 /**
  * Payload minimal (ID saja): klien mengambil isi pesan terbaru lewat API terotorisasi.
  */
-final class ChatMessageSent implements ShouldBroadcast, ShouldDispatchAfterCommit
+final class ChatMessageSent implements ShouldBroadcastNow, ShouldDispatchAfterCommit
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 

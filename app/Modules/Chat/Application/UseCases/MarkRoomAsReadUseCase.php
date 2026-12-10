@@ -8,6 +8,8 @@ use App\Modules\Chat\Application\Services\ChatAccessChecker;
 use App\Modules\Chat\Infrastructure\Broadcasting\ChatRoomRead;
 use App\Modules\Chat\Infrastructure\Persistence\Eloquent\Models\ChatParticipantModel;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 final class MarkRoomAsReadUseCase
 {
@@ -27,6 +29,13 @@ final class MarkRoomAsReadUseCase
             ['last_read_at' => $now]
         );
 
-        ChatRoomRead::dispatch($roomId, $userId, $now->toIso8601String());
+        try {
+            ChatRoomRead::dispatch($roomId, $userId, $now->toIso8601String());
+        } catch (Throwable $e) {
+            Log::warning('Chat read broadcast failed.', [
+                'room_id' => $roomId,
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 }

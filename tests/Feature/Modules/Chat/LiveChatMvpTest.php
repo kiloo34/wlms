@@ -7,6 +7,7 @@ use App\Modules\Chat\Infrastructure\Broadcasting\ChatRoomRead;
 use App\Modules\Chat\Infrastructure\Broadcasting\ChatRoomUpdated;
 use App\Modules\Identity\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
+use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -165,6 +166,7 @@ test('sending message updates unread count, marks read cleanly, and dispatches I
         $payload = $e->broadcastWith();
 
         return $e instanceof ShouldBroadcast
+            && $e instanceof ShouldBroadcastNow
             && $e instanceof ShouldDispatchAfterCommit
             && $e->broadcastAs() === 'chat.message.sent'
             && $payload === [
@@ -177,6 +179,7 @@ test('sending message updates unread count, marks read cleanly, and dispatches I
 
     Event::assertDispatched(ChatRoomUpdated::class, function (ChatRoomUpdated $e) use ($miiUser, $roomId, $messageId): bool {
         return $e instanceof ShouldBroadcast
+            && $e instanceof ShouldBroadcastNow
             && $e instanceof ShouldDispatchAfterCommit
             && $e->userId === (int) $miiUser->id
             && $e->broadcastAs() === 'chat.room.updated'
@@ -553,6 +556,7 @@ test('direct room exposes peer_last_read_at and markRead dispatches ChatRoomRead
 
     Event::assertDispatched(ChatRoomRead::class, function (ChatRoomRead $e) use ($roomId, $miiUser): bool {
         return $e instanceof ShouldBroadcast
+            && $e instanceof ShouldBroadcastNow
             && $e instanceof ShouldDispatchAfterCommit
             && $e->roomId === $roomId
             && $e->readerId === (int) $miiUser->id
