@@ -88,7 +88,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/docs/{slug?}', [DocumentationController::class, 'show'])->name('docs.show');
 
     Route::middleware('can:manage-rbac')->group(function () {
-        Route::redirect('/admin/docs', '/settings/docs');
+        Route::get('/admin/docs', fn () => redirect('/settings/docs'));
 
         Route::get('/admin/import-workload', [ImportWorkloadController::class, 'index'])->name('admin.import-workload.index');
         Route::post('/admin/import-workload', [ImportWorkloadController::class, 'store'])
