@@ -9,6 +9,7 @@ use App\Modules\Chat\Application\Services\ChatAccessChecker;
 use App\Modules\Chat\Domain\Enums\ChatRoomType;
 use App\Modules\Chat\Infrastructure\Persistence\Eloquent\Models\ChatParticipantModel;
 use App\Modules\Chat\Infrastructure\Persistence\Eloquent\Models\ChatRoomModel;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -38,40 +39,57 @@ final class CreateOrGetDirectRoomUseCase
 
         $pairKey = ChatAccessChecker::directPairKey($actorUserId, $targetUserId);
 
-        [$roomId, $created] = DB::transaction(function () use ($actorUserId, $targetUserId, $pairKey): array {
+        try {
+            [$roomId, $created] = DB::transaction(function () use ($actorUserId, $targetUserId, $pairKey): array {
+                $existing = ChatRoomModel::query()
+                    ->where('direct_pair_key', $pairKey)
+                    ->first();
+
+                if ($existing) {
+                    ChatParticipantModel::query()->firstOrCreate(
+                        ['chat_room_id' => $existing->id, 'user_id' => $actorUserId],
+                        ['role' => 'member', 'last_read_at' => now()]
+                    );
+
+                    return [(string) $existing->id, false];
+                }
+
+                $room = ChatRoomModel::query()->create([
+                    'type' => ChatRoomType::DIRECT->value,
+                    'name' => null,
+                    'context_id' => null,
+                    'direct_pair_key' => $pairKey,
+                    'created_by' => $actorUserId,
+                ]);
+
+                $now = now();
+                foreach ([$actorUserId, $targetUserId] as $uid) {
+                    ChatParticipantModel::query()->create([
+                        'chat_room_id' => $room->id,
+                        'user_id' => $uid,
+                        'role' => $uid === $actorUserId ? 'owner' : 'member',
+                        'last_read_at' => $now,
+                    ]);
+                }
+
+                return [(string) $room->id, true];
+            });
+        } catch (UniqueConstraintViolationException) {
             $existing = ChatRoomModel::query()
                 ->where('direct_pair_key', $pairKey)
-                ->first();
+                ->firstOrFail();
 
-            if ($existing) {
+            try {
                 ChatParticipantModel::query()->firstOrCreate(
                     ['chat_room_id' => $existing->id, 'user_id' => $actorUserId],
                     ['role' => 'member', 'last_read_at' => now()]
                 );
-
-                return [(string) $existing->id, false];
+            } catch (UniqueConstraintViolationException) {
             }
 
-            $room = ChatRoomModel::query()->create([
-                'type' => ChatRoomType::DIRECT->value,
-                'name' => null,
-                'context_id' => null,
-                'direct_pair_key' => $pairKey,
-                'created_by' => $actorUserId,
-            ]);
-
-            $now = now();
-            foreach ([$actorUserId, $targetUserId] as $uid) {
-                ChatParticipantModel::query()->create([
-                    'chat_room_id' => $room->id,
-                    'user_id' => $uid,
-                    'role' => $uid === $actorUserId ? 'owner' : 'member',
-                    'last_read_at' => $now,
-                ]);
-            }
-
-            return [(string) $room->id, true];
-        });
+            $roomId = (string) $existing->id;
+            $created = false;
+        }
 
         $rooms = $this->roomsQuery->execute($actorUserId, $roomId);
 
