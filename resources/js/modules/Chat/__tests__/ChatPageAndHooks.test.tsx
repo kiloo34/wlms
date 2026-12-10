@@ -264,7 +264,7 @@ describe('Live Chat Hooks & Page', () => {
 
         expect(await screen.findByText('Siap pak')).toBeInTheDocument();
 
-        const input = screen.getByPlaceholderText('Type a message...');
+        const input = screen.getByPlaceholderText('Write a message');
         fireEvent.change(input, { target: { value: 'Lanjut deploy' } });
         fireEvent.keyDown(input, { key: 'Enter', shiftKey: false });
 
@@ -573,7 +573,7 @@ describe('Live Chat Hooks & Page', () => {
             await screen.findByTestId('msg-status-sent'),
         ).toBeInTheDocument();
 
-        const input = screen.getByPlaceholderText('Type a message...');
+        const input = screen.getByPlaceholderText('Write a message');
         fireEvent.change(input, { target: { value: 'Cek status' } });
         fireEvent.keyDown(input, { key: 'Enter', shiftKey: false });
 
