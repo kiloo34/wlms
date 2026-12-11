@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Modules\Workload\Application\Services\WorkloadAccessChecker;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Events\QueryExecuted;
@@ -68,6 +69,28 @@ class AppServiceProvider extends ServiceProvider
                 ->whereRaw('LOWER(roles.name) = ?', ['superadmin'])
                 ->exists();
         });
+
+        foreach (['view', 'export'] as $action) {
+            Gate::define("audit.{$action}", function (Authenticatable $user) use ($action): bool {
+                if (Gate::forUser($user)->allows('manage-rbac')) {
+                    return true;
+                }
+
+                return method_exists($user, 'hasPermissionInAnyContext')
+                    && $user->hasPermissionInAnyContext("audit:{$action}");
+            });
+        }
+
+        foreach (['view', 'export'] as $action) {
+            Gate::define("reports.{$action}", function (Authenticatable $user) use ($action): bool {
+                if (Gate::forUser($user)->allows('manage-rbac')) {
+                    return true;
+                }
+
+                return method_exists($user, 'hasPermissionInAnyContext')
+                    && $user->hasPermissionInAnyContext("reports:{$action}");
+            });
+        }
 
         RateLimiter::for('api', function (Request $request) {
             if (app()->environment('local', 'testing')) {

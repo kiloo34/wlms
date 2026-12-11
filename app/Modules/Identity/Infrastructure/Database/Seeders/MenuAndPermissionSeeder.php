@@ -63,6 +63,13 @@ class MenuAndPermissionSeeder extends Seeder
             ['name' => 'dashboards:edit', 'description' => 'Edit Tableau dashboard catalog entries'],
             ['name' => 'dashboards:delete', 'description' => 'Delete Tableau dashboard catalog entries'],
             ['name' => 'dashboards:manage', 'description' => 'Full access to manage Tableau dashboard catalog'],
+
+            // Reports & Audit
+            ['name' => 'audit:view', 'description' => 'View user access logs and system audit events'],
+            ['name' => 'audit:export', 'description' => 'Export user access logs and audit events'],
+            ['name' => 'audit:manage', 'description' => 'Full access to audit logs'],
+            ['name' => 'reports:view', 'description' => 'View project, SLA, and aging reports'],
+            ['name' => 'reports:export', 'description' => 'Export project, SLA, and aging reports'],
         ];
 
         $permissionIds = [];

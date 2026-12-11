@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\DashboardCatalog\Presentation\Http\Controllers\TableauDashboardController;
+use App\Modules\Identity\Presentation\Http\Controllers\Admin\AccessAuditController;
 use App\Modules\Identity\Presentation\Http\Controllers\OrgLevelController;
 use App\Modules\Identity\Presentation\Http\Controllers\OrgUnitController;
 use App\Modules\Identity\Presentation\Http\Controllers\RBAC\MenuController;
@@ -61,6 +62,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::post('/user-roles/assign', [UserRoleController::class, 'assign']);
         Route::post('/user-roles/revoke', [UserRoleController::class, 'revoke']);
+    });
+
+    Route::middleware('can:audit.view')->prefix('api/admin')->group(function () {
+        Route::get('/access-logs', [AccessAuditController::class, 'accessLogs']);
+        Route::get('/audit-logs', [AccessAuditController::class, 'auditLogs']);
     });
     // Modul Organisasi (Struktur Level & Unit)
     Route::middleware('can:manage-rbac')->group(function () {
