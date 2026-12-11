@@ -98,6 +98,8 @@ final class GetProjectAnalyticsQuery
                 sprintMetrics: [
                     'has_sprints' => false,
                     'mode' => 'non_sprint',
+                    'average_velocity' => 0.0,
+                    'commitment_accuracy' => 0.0,
                     'burndown' => [],
                     'velocity' => [],
                 ],
@@ -161,8 +163,16 @@ final class GetProjectAnalyticsQuery
             ->get()
             ->groupBy(fn (\stdClass $h): string => (string) $h->issue_id);
 
-        $leadTimeMetrics = $this->calculateLeadTime($completedIssues, $historyRows);
-        $cycleTimeMetrics = $this->calculateCycleTime($completedIssues, $historyRows);
+        /** @var list<string> $doneStatusIds */
+        $doneStatusIds = $completedIssues
+            ->pluck('status_id')
+            ->map(static fn ($id): string => (string) $id)
+            ->unique()
+            ->values()
+            ->all();
+
+        $leadTimeMetrics = $this->calculateLeadTime($completedIssues, $historyRows, $doneStatusIds);
+        $cycleTimeMetrics = $this->calculateCycleTime($completedIssues, $historyRows, $doneStatusIds);
 
         // 4. Cumulative Flow Diagram
         $cumulativeFlow = $this->generateCumulativeFlow($issueRows, $startDate, $endDate);
@@ -183,6 +193,8 @@ final class GetProjectAnalyticsQuery
             $sprintRows,
             $input->sprintId,
             $issueRows,
+            $historyRows,
+            $doneStatusIds,
             $startDate,
             $endDate
         );
@@ -256,9 +268,10 @@ final class GetProjectAnalyticsQuery
     /**
      * @param  Collection<int, \stdClass>  $completedIssues
      * @param  Collection<string, Collection<int, \stdClass>>  $historyRows
+     * @param  list<string>  $doneStatusIds
      * @return array<string, mixed>
      */
-    private function calculateLeadTime(Collection $completedIssues, Collection $historyRows): array
+    private function calculateLeadTime(Collection $completedIssues, Collection $historyRows, array $doneStatusIds): array
     {
         if ($completedIssues->isEmpty()) {
             return $this->emptyLeadTime();
@@ -269,7 +282,7 @@ final class GetProjectAnalyticsQuery
 
         foreach ($completedIssues as $issue) {
             $created = CarbonImmutable::parse((string) $issue->created_at);
-            $done = CarbonImmutable::parse((string) $issue->updated_at);
+            $done = $this->resolveDoneAt($issue, $historyRows, $doneStatusIds);
 
             $diffSeconds = max(0, $done->getTimestamp() - $created->getTimestamp());
             $days = max(0.1, round($diffSeconds / 86400.0, 1));
@@ -309,9 +322,10 @@ final class GetProjectAnalyticsQuery
     /**
      * @param  Collection<int, \stdClass>  $completedIssues
      * @param  Collection<string, Collection<int, \stdClass>>  $historyRows
+     * @param  list<string>  $doneStatusIds
      * @return array<string, mixed>
      */
-    private function calculateCycleTime(Collection $completedIssues, Collection $historyRows): array
+    private function calculateCycleTime(Collection $completedIssues, Collection $historyRows, array $doneStatusIds): array
     {
         if ($completedIssues->isEmpty()) {
             return $this->emptyLeadTime();
@@ -322,7 +336,7 @@ final class GetProjectAnalyticsQuery
 
         foreach ($completedIssues as $issue) {
             $created = CarbonImmutable::parse((string) $issue->created_at);
-            $done = CarbonImmutable::parse((string) $issue->updated_at);
+            $done = $this->resolveDoneAt($issue, $historyRows, $doneStatusIds);
             $started = $created;
 
             $issueId = (string) $issue->id;
@@ -509,12 +523,16 @@ final class GetProjectAnalyticsQuery
     /**
      * @param  Collection<int, \stdClass>  $sprintRows
      * @param  Collection<int, \stdClass>  $issues
+     * @param  Collection<string, Collection<int, \stdClass>>  $historyRows
+     * @param  list<string>  $doneStatusIds
      * @return array<string, mixed>
      */
     private function aggregateSprintMetrics(
         Collection $sprintRows,
         ?string $selectedSprintId,
         Collection $issues,
+        Collection $historyRows,
+        array $doneStatusIds,
         CarbonImmutable $startDate,
         CarbonImmutable $endDate
     ): array {
@@ -538,12 +556,12 @@ final class GetProjectAnalyticsQuery
                 $pointDate = $startDate->addDays($dayIndex)->endOfDay();
 
                 $doneByDate = (int) $issues
-                    ->filter(function (\stdClass $i) use ($isIssueDone, $pointDate): bool {
+                    ->filter(function (\stdClass $i) use ($isIssueDone, $historyRows, $doneStatusIds, $pointDate): bool {
                         if (! $isIssueDone($i)) {
                             return false;
                         }
 
-                        return CarbonImmutable::parse((string) $i->updated_at)->lte($pointDate);
+                        return $this->resolveDoneAt($i, $historyRows, $doneStatusIds)->lte($pointDate);
                     })
                     ->sum($pointOf);
 
@@ -565,13 +583,13 @@ final class GetProjectAnalyticsQuery
                 $weekEnd = $weekStart->endOfWeek();
 
                 $completedInWeek = (int) $issues
-                    ->filter(function (\stdClass $i) use ($isIssueDone, $weekStart, $weekEnd): bool {
+                    ->filter(function (\stdClass $i) use ($isIssueDone, $historyRows, $doneStatusIds, $weekStart, $weekEnd): bool {
                         if (! $isIssueDone($i)) {
                             return false;
                         }
-                        $updated = CarbonImmutable::parse((string) $i->updated_at);
+                        $doneAt = $this->resolveDoneAt($i, $historyRows, $doneStatusIds);
 
-                        return $updated->gte($weekStart) && $updated->lte($weekEnd);
+                        return $doneAt->gte($weekStart) && $doneAt->lte($weekEnd);
                     })
                     ->sum($pointOf);
 
@@ -589,6 +607,7 @@ final class GetProjectAnalyticsQuery
             return [
                 'has_sprints' => $sprintRows->isNotEmpty(),
                 'mode' => 'non_sprint',
+                ...$this->summarizeVelocity($velocity),
                 'burndown' => $burndown,
                 'velocity' => $velocity,
             ];
@@ -641,26 +660,32 @@ final class GetProjectAnalyticsQuery
 
         $committed = (int) $targetSprint->committed_points;
         if ($committed === 0) {
-            $committed = max(10, (int) $sprintIssues->sum($issueWeight));
+            $committed = (int) $sprintIssues->sum($issueWeight);
         }
 
-        $sprintStart = $targetSprint->start_date ? CarbonImmutable::parse((string) $targetSprint->start_date) : CarbonImmutable::now()->subDays(10);
-        $sprintEnd = $targetSprint->end_date ? CarbonImmutable::parse((string) $targetSprint->end_date) : CarbonImmutable::now()->addDays(4);
+        $sprintStart = ($targetSprint->start_date ? CarbonImmutable::parse((string) $targetSprint->start_date) : CarbonImmutable::now()->subDays(10))->startOfDay();
+        $sprintEnd = ($targetSprint->end_date ? CarbonImmutable::parse((string) $targetSprint->end_date) : CarbonImmutable::now()->addDays(4))->startOfDay();
 
         $durationDays = max(1, (int) $sprintStart->diffInDays($sprintEnd));
-        $daysPassed = min($durationDays, max(0, (int) $sprintStart->diffInDays(CarbonImmutable::now())));
-
-        $completedPoints = (int) $sprintIssues
-            ->filter($isIssueDone)
-            ->sum($issueWeight);
-
-        $actualRemaining = max(0, $committed - $completedPoints);
+        $daysPassed = min($durationDays, max(0, (int) $sprintStart->diffInDays(CarbonImmutable::now()->startOfDay(), false)));
 
         for ($day = 0; $day <= $durationDays; $day++) {
+            $dayEnd = $sprintStart->addDays($day)->endOfDay();
             $ideal = round($committed - ($committed / $durationDays) * $day, 1);
-            $actual = $day <= $daysPassed
-                ? round($committed - (($committed - $actualRemaining) / max(1, $daysPassed)) * $day, 1)
-                : null;
+
+            $actual = null;
+            if ($day <= $daysPassed) {
+                $doneByDay = (int) $sprintIssues
+                    ->filter(function (\stdClass $i) use ($isIssueDone, $historyRows, $doneStatusIds, $dayEnd): bool {
+                        if (! $isIssueDone($i)) {
+                            return false;
+                        }
+
+                        return $this->resolveDoneAt($i, $historyRows, $doneStatusIds)->lte($dayEnd);
+                    })
+                    ->sum($issueWeight);
+                $actual = (float) max(0, $committed - $doneByDay);
+            }
 
             $burndown[] = [
                 'day' => "Day {$day}",
@@ -672,8 +697,54 @@ final class GetProjectAnalyticsQuery
         return [
             'has_sprints' => true,
             'mode' => 'sprint',
+            ...$this->summarizeVelocity($velocity),
             'burndown' => $burndown,
             'velocity' => $velocity,
+        ];
+    }
+
+    /**
+     * Resolve timestamp of latest DONE transition from issue_histories, falling back to updated_at.
+     *
+     * @param  Collection<string, Collection<int, \stdClass>>  $historyRows
+     * @param  list<string>  $doneStatusIds
+     */
+    private function resolveDoneAt(\stdClass $issue, Collection $historyRows, array $doneStatusIds): CarbonImmutable
+    {
+        $hist = $historyRows->get((string) $issue->id);
+        if ($hist && $hist->isNotEmpty() && $doneStatusIds !== []) {
+            foreach ($hist->reverse() as $entry) {
+                if (in_array((string) $entry->new_value, $doneStatusIds, true)) {
+                    return CarbonImmutable::parse((string) $entry->created_at);
+                }
+            }
+        }
+
+        return CarbonImmutable::parse((string) $issue->updated_at);
+    }
+
+    /**
+     * @param  list<array{sprint_id: string, sprint_name: string, committed_points: int, completed_points: int}>  $velocity
+     * @return array{average_velocity: float, commitment_accuracy: float}
+     */
+    private function summarizeVelocity(array $velocity): array
+    {
+        $count = count($velocity);
+        if ($count === 0) {
+            return [
+                'average_velocity' => 0.0,
+                'commitment_accuracy' => 0.0,
+            ];
+        }
+
+        $totalCommitted = array_sum(array_column($velocity, 'committed_points'));
+        $totalCompleted = array_sum(array_column($velocity, 'completed_points'));
+
+        return [
+            'average_velocity' => round($totalCompleted / $count, 1),
+            'commitment_accuracy' => $totalCommitted > 0
+                ? round(($totalCompleted / $totalCommitted) * 100.0, 1)
+                : 0.0,
         ];
     }
 }
