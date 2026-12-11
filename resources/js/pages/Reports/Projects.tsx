@@ -32,6 +32,7 @@ import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
     Sheet,
     SheetContent,
@@ -41,6 +42,7 @@ import {
 } from '@/components/ui/sheet';
 import { useTranslate } from '@/hooks/useTranslate';
 import { useGetWorkspaces } from '@/modules/Workload/Workspaces/hooks/useWorkspaces';
+import { SlaAgingReportTab } from '@/modules/Workload/Reports/SlaAgingReportTab';
 import { RemainingDaysBadge } from '@/modules/Workload/shared/RemainingDaysBadge';
 import { WorkTypeBadge } from '@/modules/Workload/shared/WorkTypeBadge';
 import { formatDisplayDate } from '@/modules/Workload/shared/schedule';
@@ -274,6 +276,9 @@ export default function ProjectReport() {
     const [workspaceId, setWorkspaceId] = useState('all');
     const [includeArchived, setIncludeArchived] = useState(false);
     const [healthFilter, setHealthFilter] = useState<Health | 'all'>('all');
+    const [activeTab, setActiveTab] = useState<'overview' | 'sla-aging'>(
+        'overview',
+    );
     const [selectedOwner, setSelectedOwner] = useState<ReportOwner | null>(
         null,
     );
@@ -385,415 +390,461 @@ export default function ProjectReport() {
                                 {t('Include archived')}
                             </Label>
                         </div>
-                        <Button
-                            onClick={handleExport}
-                            disabled={isExporting || isLoading || !data}
-                        >
-                            {isExporting ? (
-                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                            ) : (
-                                <Download className="mr-2 h-4 w-4" />
-                            )}
-                            {t('Export as image')}
-                        </Button>
-                    </div>
-                </div>
-
-                <div
-                    ref={reportRef}
-                    className={cn(
-                        'bg-background flex flex-col gap-4 rounded-lg',
-                        isExporting && 'w-max min-w-[1280px] p-6',
-                    )}
-                >
-                    {/* Judul ini ikut tergambar pada hasil ekspor. */}
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <h2 className="text-lg font-semibold">
-                            {t('Project Report')}
-                            {workspaceId !== 'all' &&
-                                ` · ${workspaceOptions.find((o) => o.value === workspaceId)?.label ?? ''}`}
-                        </h2>
-                        {data && (
-                            <span className="text-muted-foreground text-xs">
-                                {t('Generated :date', {
-                                    date: new Date(
-                                        data.generated_at,
-                                    ).toLocaleString(
-                                        locale === 'id' ? 'id-ID' : 'en-GB',
-                                    ),
-                                })}
-                            </span>
+                        {activeTab === 'overview' && (
+                            <Button
+                                onClick={handleExport}
+                                disabled={isExporting || isLoading || !data}
+                            >
+                                {isExporting ? (
+                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                ) : (
+                                    <Download className="mr-2 h-4 w-4" />
+                                )}
+                                {t('Export as image')}
+                            </Button>
                         )}
                     </div>
+                </div>
 
-                    {isError ? (
-                        <Card>
-                            <CardContent className="text-destructive p-6 text-sm">
-                                {t('Failed to load the report.')}
-                            </CardContent>
-                        </Card>
-                    ) : isLoading || !summary ? (
-                        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-                            {Array.from({ length: 6 }).map((_, i) => (
-                                <Skeleton key={i} className="h-24" />
-                            ))}
-                        </div>
-                    ) : (
-                        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-                            <StatTile
-                                label={t('Projects')}
-                                value={summary.total_projects}
-                                hint={t(':count without schedule', {
-                                    count: summary.no_schedule,
-                                })}
-                                icon={FolderKanban}
-                            />
-                            <StatTile
-                                label={t('On track')}
-                                value={summary.on_track}
-                                icon={TrendingUp}
-                            />
-                            <StatTile
-                                label={t('At risk')}
-                                value={summary.at_risk}
-                                icon={AlertTriangle}
-                            />
-                            <StatTile
-                                label={t('Overdue')}
-                                value={summary.overdue}
-                                hint={t(':count overdue tasks', {
-                                    count: summary.overdue_issues,
-                                })}
-                                icon={AlertOctagon}
-                            />
-                            <StatTile
-                                label={t('Completed')}
-                                value={summary.done}
-                                icon={CheckCheck}
-                            />
-                            <StatTile
-                                label={t('Task completion')}
-                                value={`${summary.completion_rate}%`}
-                                hint={t(':done of :total tasks', {
-                                    done: summary.done_issues,
-                                    total: summary.total_issues,
-                                })}
-                                icon={ListChecks}
-                            />
-                        </div>
-                    )}
+                <Tabs
+                    value={activeTab}
+                    onValueChange={(v) =>
+                        setActiveTab(v as 'overview' | 'sla-aging')
+                    }
+                    className="space-y-4"
+                >
+                    <TabsList>
+                        <TabsTrigger value="overview">
+                            {t('Project Overview')}
+                        </TabsTrigger>
+                        <TabsTrigger value="sla-aging">
+                            {t('SLA & Aging')}
+                        </TabsTrigger>
+                    </TabsList>
 
-                    <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
-                        <Card className="min-w-0 gap-0 py-0">
-                            <CardHeader className="gap-3 border-b p-4">
-                                <div>
-                                    <CardTitle className="text-base">
-                                        {t('All projects')}
-                                    </CardTitle>
-                                    <CardDescription>
-                                        {t(
-                                            'Owner, schedule, remaining time, and progress of each project.',
-                                        )}
-                                    </CardDescription>
+                    <TabsContent value="overview" className="mt-0">
+                        <div
+                            ref={reportRef}
+                            className={cn(
+                                'bg-background flex flex-col gap-4 rounded-lg',
+                                isExporting && 'w-max min-w-[1280px] p-6',
+                            )}
+                        >
+                            {/* Judul ini ikut tergambar pada hasil ekspor. */}
+                            <div className="flex flex-wrap items-baseline justify-between gap-2">
+                                <h2 className="text-lg font-semibold">
+                                    {t('Project Report')}
+                                    {workspaceId !== 'all' &&
+                                        ` · ${workspaceOptions.find((o) => o.value === workspaceId)?.label ?? ''}`}
+                                </h2>
+                                {data && (
+                                    <span className="text-muted-foreground text-xs">
+                                        {t('Generated :date', {
+                                            date: new Date(
+                                                data.generated_at,
+                                            ).toLocaleString(
+                                                locale === 'id'
+                                                    ? 'id-ID'
+                                                    : 'en-GB',
+                                            ),
+                                        })}
+                                    </span>
+                                )}
+                            </div>
+
+                            {isError ? (
+                                <Card>
+                                    <CardContent className="text-destructive p-6 text-sm">
+                                        {t('Failed to load the report.')}
+                                    </CardContent>
+                                </Card>
+                            ) : isLoading || !summary ? (
+                                <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+                                    {Array.from({ length: 6 }).map((_, i) => (
+                                        <Skeleton key={i} className="h-24" />
+                                    ))}
                                 </div>
-                                <div className="flex flex-wrap gap-1.5">
-                                    {HEALTH_FILTERS.map((key) => {
-                                        const count =
-                                            key === 'all'
-                                                ? (data?.projects.length ?? 0)
-                                                : (data?.projects.filter(
-                                                      (p) => p.health === key,
-                                                  ).length ?? 0);
-                                        return (
-                                            <Button
-                                                key={key}
-                                                size="sm"
-                                                variant={
-                                                    healthFilter === key
-                                                        ? 'default'
-                                                        : 'outline'
-                                                }
-                                                className="h-7 px-2.5 text-xs"
-                                                onClick={() =>
-                                                    setHealthFilter(key)
-                                                }
-                                            >
-                                                {key === 'all'
-                                                    ? t('All')
-                                                    : t(HEALTH[key].label)}
-                                                <span className="ml-1 tabular-nums opacity-70">
-                                                    {count}
-                                                </span>
-                                            </Button>
-                                        );
-                                    })}
+                            ) : (
+                                <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+                                    <StatTile
+                                        label={t('Projects')}
+                                        value={summary.total_projects}
+                                        hint={t(':count without schedule', {
+                                            count: summary.no_schedule,
+                                        })}
+                                        icon={FolderKanban}
+                                    />
+                                    <StatTile
+                                        label={t('On track')}
+                                        value={summary.on_track}
+                                        icon={TrendingUp}
+                                    />
+                                    <StatTile
+                                        label={t('At risk')}
+                                        value={summary.at_risk}
+                                        icon={AlertTriangle}
+                                    />
+                                    <StatTile
+                                        label={t('Overdue')}
+                                        value={summary.overdue}
+                                        hint={t(':count overdue tasks', {
+                                            count: summary.overdue_issues,
+                                        })}
+                                        icon={AlertOctagon}
+                                    />
+                                    <StatTile
+                                        label={t('Completed')}
+                                        value={summary.done}
+                                        icon={CheckCheck}
+                                    />
+                                    <StatTile
+                                        label={t('Task completion')}
+                                        value={`${summary.completion_rate}%`}
+                                        hint={t(':done of :total tasks', {
+                                            done: summary.done_issues,
+                                            total: summary.total_issues,
+                                        })}
+                                        icon={ListChecks}
+                                    />
                                 </div>
-                            </CardHeader>
-                            <CardContent className="p-0">
-                                <div
-                                    className={cn(
-                                        isExporting
-                                            ? 'overflow-visible'
-                                            : 'overflow-x-auto',
-                                    )}
-                                >
-                                    <table className="w-full min-w-[860px] text-sm">
-                                        <thead className="bg-muted/50 text-muted-foreground text-left text-xs">
-                                            <tr>
-                                                <th className="px-4 py-2 font-medium">
-                                                    {t('Project')}
-                                                </th>
-                                                <th className="px-3 py-2 font-medium">
-                                                    {t('Owner')}
-                                                </th>
-                                                <th className="px-3 py-2 font-medium">
-                                                    {t('Schedule')}
-                                                </th>
-                                                <th className="px-3 py-2 font-medium">
-                                                    {t('Remaining time')}
-                                                </th>
-                                                <th className="w-[170px] px-3 py-2 font-medium">
-                                                    {t('Progress')}
-                                                </th>
-                                                <th className="px-3 py-2 font-medium">
-                                                    {t('Health')}
-                                                </th>
-                                            </tr>
-                                        </thead>
-                                        <tbody className="divide-y">
-                                            {isLoading ? (
-                                                <tr>
-                                                    <td
-                                                        colSpan={6}
-                                                        className="p-4"
-                                                    >
-                                                        <Skeleton className="h-24 w-full" />
-                                                    </td>
-                                                </tr>
-                                            ) : projects.length === 0 ? (
-                                                <tr>
-                                                    <td
-                                                        colSpan={6}
-                                                        className="text-muted-foreground p-8 text-center"
-                                                    >
-                                                        {t(
-                                                            'No projects match this filter.',
-                                                        )}
-                                                    </td>
-                                                </tr>
-                                            ) : (
-                                                projects.map((project) => (
-                                                    <tr
-                                                        key={project.id}
-                                                        className="hover:bg-muted/40 cursor-pointer align-top"
+                            )}
+
+                            <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+                                <Card className="min-w-0 gap-0 py-0">
+                                    <CardHeader className="gap-3 border-b p-4">
+                                        <div>
+                                            <CardTitle className="text-base">
+                                                {t('All projects')}
+                                            </CardTitle>
+                                            <CardDescription>
+                                                {t(
+                                                    'Owner, schedule, remaining time, and progress of each project.',
+                                                )}
+                                            </CardDescription>
+                                        </div>
+                                        <div className="flex flex-wrap gap-1.5">
+                                            {HEALTH_FILTERS.map((key) => {
+                                                const count =
+                                                    key === 'all'
+                                                        ? (data?.projects
+                                                              .length ?? 0)
+                                                        : (data?.projects.filter(
+                                                              (p) =>
+                                                                  p.health ===
+                                                                  key,
+                                                          ).length ?? 0);
+                                                return (
+                                                    <Button
+                                                        key={key}
+                                                        size="sm"
+                                                        variant={
+                                                            healthFilter === key
+                                                                ? 'default'
+                                                                : 'outline'
+                                                        }
+                                                        className="h-7 px-2.5 text-xs"
                                                         onClick={() =>
-                                                            router.visit(
-                                                                `/projects/${project.id}`,
-                                                            )
+                                                            setHealthFilter(key)
                                                         }
                                                     >
-                                                        <td className="max-w-[320px] px-4 py-3">
-                                                            <div className="flex items-center gap-2">
-                                                                <span className="text-muted-foreground font-mono text-[11px]">
-                                                                    {
-                                                                        project.key
-                                                                    }
-                                                                </span>
-                                                                <span className="truncate font-medium">
-                                                                    {
-                                                                        project.name
-                                                                    }
-                                                                </span>
-                                                            </div>
-                                                            <p className="text-muted-foreground text-xs">
-                                                                {project
-                                                                    .workspace
-                                                                    .name ??
-                                                                    '-'}
-                                                            </p>
-                                                            {project.description && (
-                                                                <p
-                                                                    className="text-muted-foreground mt-1 line-clamp-2 text-xs"
-                                                                    title={referencesToPlainText(
-                                                                        project.description,
-                                                                    )}
-                                                                >
-                                                                    <ReferenceText
-                                                                        text={
-                                                                            project.description
-                                                                        }
-                                                                    />
-                                                                </p>
-                                                            )}
-                                                            {Object.keys(
-                                                                project.open_by_work_type,
-                                                            ).length > 0 && (
-                                                                <div className="mt-1.5 flex flex-wrap gap-1">
-                                                                    {Object.entries(
-                                                                        project.open_by_work_type,
-                                                                    )
-                                                                        .filter(
-                                                                            ([
-                                                                                ,
-                                                                                count,
-                                                                            ]) =>
-                                                                                count >
-                                                                                0,
-                                                                        )
-                                                                        .map(
-                                                                            ([
-                                                                                type,
-                                                                                count,
-                                                                            ]) => (
-                                                                                <span
-                                                                                    key={
-                                                                                        type
-                                                                                    }
-                                                                                    className="inline-flex items-center gap-1"
-                                                                                >
-                                                                                    <WorkTypeBadge
-                                                                                        value={
-                                                                                            type
-                                                                                        }
-                                                                                    />
-                                                                                    <span className="text-muted-foreground text-[11px] tabular-nums">
-                                                                                        {
-                                                                                            count
-                                                                                        }
-                                                                                    </span>
-                                                                                </span>
-                                                                            ),
-                                                                        )}
-                                                                </div>
-                                                            )}
-                                                        </td>
-                                                        <td className="px-3 py-3 text-xs">
-                                                            {project.owner
-                                                                ?.name ?? (
-                                                                <span className="text-muted-foreground">
-                                                                    {t(
-                                                                        'No owner',
-                                                                    )}
-                                                                </span>
-                                                            )}
-                                                        </td>
-                                                        <td className="text-muted-foreground px-3 py-3 text-xs whitespace-nowrap">
-                                                            {project.start_date ||
-                                                            project.end_date ? (
-                                                                <>
-                                                                    <div>
-                                                                        {formatDisplayDate(
-                                                                            project.start_date,
-                                                                            locale,
-                                                                        )}{' '}
-                                                                        -{' '}
-                                                                        {formatDisplayDate(
-                                                                            project.end_date,
-                                                                            locale,
-                                                                        )}
-                                                                    </div>
-                                                                    {project.duration_days && (
-                                                                        <div>
-                                                                            {t(
-                                                                                ':days days',
-                                                                                {
-                                                                                    days: project.duration_days,
-                                                                                },
-                                                                            )}
-                                                                        </div>
-                                                                    )}
-                                                                </>
-                                                            ) : (
-                                                                '-'
-                                                            )}
-                                                        </td>
-                                                        <td className="px-3 py-3">
-                                                            <RemainingDaysBadge
-                                                                days={
-                                                                    project.remaining_days
-                                                                }
-                                                                done={
-                                                                    project.health ===
-                                                                    'done'
-                                                                }
-                                                            />
-                                                        </td>
-                                                        <td className="px-3 py-3">
-                                                            <div className="text-muted-foreground mb-1 flex justify-between text-xs">
-                                                                <span className="tabular-nums">
-                                                                    {
-                                                                        project.done_issues
-                                                                    }
-                                                                    /
-                                                                    {
-                                                                        project.total_issues
-                                                                    }
-                                                                </span>
-                                                                <span className="text-foreground font-medium tabular-nums">
-                                                                    {
-                                                                        project.progress
-                                                                    }
-                                                                    %
-                                                                </span>
-                                                            </div>
-                                                            <Progress
-                                                                value={
-                                                                    project.progress
-                                                                }
-                                                                className="h-1.5"
-                                                            />
-                                                            {project.elapsed_percent !==
-                                                                null && (
-                                                                <p className="text-muted-foreground mt-1 text-[11px]">
-                                                                    {t(
-                                                                        'Time elapsed :pct%',
-                                                                        {
-                                                                            pct: project.elapsed_percent,
-                                                                        },
-                                                                    )}
-                                                                </p>
-                                                            )}
-                                                        </td>
-                                                        <td className="px-3 py-3">
-                                                            <HealthBadge
-                                                                health={
-                                                                    project.health
-                                                                }
-                                                            />
-                                                            {project.overdue_issues >
-                                                                0 && (
-                                                                <p className="mt-1 text-[11px] text-red-700 dark:text-red-300">
-                                                                    {t(
-                                                                        ':count overdue tasks',
-                                                                        {
-                                                                            count: project.overdue_issues,
-                                                                        },
-                                                                    )}
-                                                                </p>
-                                                            )}
-                                                        </td>
-                                                    </tr>
-                                                ))
+                                                        {key === 'all'
+                                                            ? t('All')
+                                                            : t(
+                                                                  HEALTH[key]
+                                                                      .label,
+                                                              )}
+                                                        <span className="ml-1 tabular-nums opacity-70">
+                                                            {count}
+                                                        </span>
+                                                    </Button>
+                                                );
+                                            })}
+                                        </div>
+                                    </CardHeader>
+                                    <CardContent className="p-0">
+                                        <div
+                                            className={cn(
+                                                isExporting
+                                                    ? 'overflow-visible'
+                                                    : 'overflow-x-auto',
                                             )}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </CardContent>
-                        </Card>
+                                        >
+                                            <table className="w-full min-w-[860px] text-sm">
+                                                <thead className="bg-muted/50 text-muted-foreground text-left text-xs">
+                                                    <tr>
+                                                        <th className="px-4 py-2 font-medium">
+                                                            {t('Project')}
+                                                        </th>
+                                                        <th className="px-3 py-2 font-medium">
+                                                            {t('Owner')}
+                                                        </th>
+                                                        <th className="px-3 py-2 font-medium">
+                                                            {t('Schedule')}
+                                                        </th>
+                                                        <th className="px-3 py-2 font-medium">
+                                                            {t(
+                                                                'Remaining time',
+                                                            )}
+                                                        </th>
+                                                        <th className="w-[170px] px-3 py-2 font-medium">
+                                                            {t('Progress')}
+                                                        </th>
+                                                        <th className="px-3 py-2 font-medium">
+                                                            {t('Health')}
+                                                        </th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody className="divide-y">
+                                                    {isLoading ? (
+                                                        <tr>
+                                                            <td
+                                                                colSpan={6}
+                                                                className="p-4"
+                                                            >
+                                                                <Skeleton className="h-24 w-full" />
+                                                            </td>
+                                                        </tr>
+                                                    ) : projects.length ===
+                                                      0 ? (
+                                                        <tr>
+                                                            <td
+                                                                colSpan={6}
+                                                                className="text-muted-foreground p-8 text-center"
+                                                            >
+                                                                {t(
+                                                                    'No projects match this filter.',
+                                                                )}
+                                                            </td>
+                                                        </tr>
+                                                    ) : (
+                                                        projects.map(
+                                                            (project) => (
+                                                                <tr
+                                                                    key={
+                                                                        project.id
+                                                                    }
+                                                                    className="hover:bg-muted/40 cursor-pointer align-top"
+                                                                    onClick={() =>
+                                                                        router.visit(
+                                                                            `/projects/${project.id}`,
+                                                                        )
+                                                                    }
+                                                                >
+                                                                    <td className="max-w-[320px] px-4 py-3">
+                                                                        <div className="flex items-center gap-2">
+                                                                            <span className="text-muted-foreground font-mono text-[11px]">
+                                                                                {
+                                                                                    project.key
+                                                                                }
+                                                                            </span>
+                                                                            <span className="truncate font-medium">
+                                                                                {
+                                                                                    project.name
+                                                                                }
+                                                                            </span>
+                                                                        </div>
+                                                                        <p className="text-muted-foreground text-xs">
+                                                                            {project
+                                                                                .workspace
+                                                                                .name ??
+                                                                                '-'}
+                                                                        </p>
+                                                                        {project.description && (
+                                                                            <p
+                                                                                className="text-muted-foreground mt-1 line-clamp-2 text-xs"
+                                                                                title={referencesToPlainText(
+                                                                                    project.description,
+                                                                                )}
+                                                                            >
+                                                                                <ReferenceText
+                                                                                    text={
+                                                                                        project.description
+                                                                                    }
+                                                                                />
+                                                                            </p>
+                                                                        )}
+                                                                        {Object.keys(
+                                                                            project.open_by_work_type,
+                                                                        )
+                                                                            .length >
+                                                                            0 && (
+                                                                            <div className="mt-1.5 flex flex-wrap gap-1">
+                                                                                {Object.entries(
+                                                                                    project.open_by_work_type,
+                                                                                )
+                                                                                    .filter(
+                                                                                        ([
+                                                                                            ,
+                                                                                            count,
+                                                                                        ]) =>
+                                                                                            count >
+                                                                                            0,
+                                                                                    )
+                                                                                    .map(
+                                                                                        ([
+                                                                                            type,
+                                                                                            count,
+                                                                                        ]) => (
+                                                                                            <span
+                                                                                                key={
+                                                                                                    type
+                                                                                                }
+                                                                                                className="inline-flex items-center gap-1"
+                                                                                            >
+                                                                                                <WorkTypeBadge
+                                                                                                    value={
+                                                                                                        type
+                                                                                                    }
+                                                                                                />
+                                                                                                <span className="text-muted-foreground text-[11px] tabular-nums">
+                                                                                                    {
+                                                                                                        count
+                                                                                                    }
+                                                                                                </span>
+                                                                                            </span>
+                                                                                        ),
+                                                                                    )}
+                                                                            </div>
+                                                                        )}
+                                                                    </td>
+                                                                    <td className="px-3 py-3 text-xs">
+                                                                        {project
+                                                                            .owner
+                                                                            ?.name ?? (
+                                                                            <span className="text-muted-foreground">
+                                                                                {t(
+                                                                                    'No owner',
+                                                                                )}
+                                                                            </span>
+                                                                        )}
+                                                                    </td>
+                                                                    <td className="text-muted-foreground px-3 py-3 text-xs whitespace-nowrap">
+                                                                        {project.start_date ||
+                                                                        project.end_date ? (
+                                                                            <>
+                                                                                <div>
+                                                                                    {formatDisplayDate(
+                                                                                        project.start_date,
+                                                                                        locale,
+                                                                                    )}{' '}
+                                                                                    -{' '}
+                                                                                    {formatDisplayDate(
+                                                                                        project.end_date,
+                                                                                        locale,
+                                                                                    )}
+                                                                                </div>
+                                                                                {project.duration_days && (
+                                                                                    <div>
+                                                                                        {t(
+                                                                                            ':days days',
+                                                                                            {
+                                                                                                days: project.duration_days,
+                                                                                            },
+                                                                                        )}
+                                                                                    </div>
+                                                                                )}
+                                                                            </>
+                                                                        ) : (
+                                                                            '-'
+                                                                        )}
+                                                                    </td>
+                                                                    <td className="px-3 py-3">
+                                                                        <RemainingDaysBadge
+                                                                            days={
+                                                                                project.remaining_days
+                                                                            }
+                                                                            done={
+                                                                                project.health ===
+                                                                                'done'
+                                                                            }
+                                                                        />
+                                                                    </td>
+                                                                    <td className="px-3 py-3">
+                                                                        <div className="text-muted-foreground mb-1 flex justify-between text-xs">
+                                                                            <span className="tabular-nums">
+                                                                                {
+                                                                                    project.done_issues
+                                                                                }
+                                                                                /
+                                                                                {
+                                                                                    project.total_issues
+                                                                                }
+                                                                            </span>
+                                                                            <span className="text-foreground font-medium tabular-nums">
+                                                                                {
+                                                                                    project.progress
+                                                                                }
+                                                                                %
+                                                                            </span>
+                                                                        </div>
+                                                                        <Progress
+                                                                            value={
+                                                                                project.progress
+                                                                            }
+                                                                            className="h-1.5"
+                                                                        />
+                                                                        {project.elapsed_percent !==
+                                                                            null && (
+                                                                            <p className="text-muted-foreground mt-1 text-[11px]">
+                                                                                {t(
+                                                                                    'Time elapsed :pct%',
+                                                                                    {
+                                                                                        pct: project.elapsed_percent,
+                                                                                    },
+                                                                                )}
+                                                                            </p>
+                                                                        )}
+                                                                    </td>
+                                                                    <td className="px-3 py-3">
+                                                                        <HealthBadge
+                                                                            health={
+                                                                                project.health
+                                                                            }
+                                                                        />
+                                                                        {project.overdue_issues >
+                                                                            0 && (
+                                                                            <p className="mt-1 text-[11px] text-red-700 dark:text-red-300">
+                                                                                {t(
+                                                                                    ':count overdue tasks',
+                                                                                    {
+                                                                                        count: project.overdue_issues,
+                                                                                    },
+                                                                                )}
+                                                                            </p>
+                                                                        )}
+                                                                    </td>
+                                                                </tr>
+                                                            ),
+                                                        )
+                                                    )}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </CardContent>
+                                </Card>
 
-                        <div className="flex min-w-0 flex-col gap-4">
-                            <OwnerRecap
-                                owners={data?.owners ?? []}
-                                isLoading={isLoading}
-                                onSelect={setSelectedOwner}
-                            />
-                            <WorkTypeSummary
-                                rows={data?.work_types ?? []}
-                                isLoading={isLoading}
-                            />
+                                <div className="flex min-w-0 flex-col gap-4">
+                                    <OwnerRecap
+                                        owners={data?.owners ?? []}
+                                        isLoading={isLoading}
+                                        onSelect={setSelectedOwner}
+                                    />
+                                    <WorkTypeSummary
+                                        rows={data?.work_types ?? []}
+                                        isLoading={isLoading}
+                                    />
+                                </div>
+                            </div>
                         </div>
-                    </div>
-                </div>
+                    </TabsContent>
+
+                    <TabsContent value="sla-aging" className="mt-0">
+                        <SlaAgingReportTab
+                            workspaceId={workspaceId}
+                            includeArchived={includeArchived}
+                        />
+                    </TabsContent>
+                </Tabs>
             </div>
 
             <OwnerDetailSheet
