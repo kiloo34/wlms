@@ -64,6 +64,8 @@ export interface SprintVelocityPoint {
 export interface SprintMetrics {
     has_sprints: boolean;
     mode?: 'sprint' | 'non_sprint';
+    average_velocity?: number;
+    commitment_accuracy?: number;
     burndown: SprintBurndownPoint[];
     velocity: SprintVelocityPoint[];
 }

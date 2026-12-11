@@ -539,7 +539,7 @@ export function ProjectAnalyticsDashboard({
                 {/* Sprint Burndown & Velocity */}
                 <Card className="flex flex-col lg:col-span-6">
                     <CardHeader className="pb-2">
-                        <div className="flex items-center justify-between">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                             <div>
                                 <CardTitle className="text-sm font-semibold">
                                     {sprint_metrics.has_sprints &&
@@ -558,7 +558,19 @@ export function ProjectAnalyticsDashboard({
                                           )}
                                 </CardDescription>
                             </div>
-                            <ListFilter className="text-muted-foreground h-4 w-4" />
+                            <div className="flex items-center gap-2">
+                                {sprint_metrics.velocity.length > 0 && (
+                                    <span className="bg-muted text-muted-foreground rounded-md px-2 py-1 text-[11px] font-medium tabular-nums">
+                                        {t('Avg velocity')}:{' '}
+                                        {sprint_metrics.average_velocity ?? 0}{' '}
+                                        pts · {t('Accuracy')}:{' '}
+                                        {sprint_metrics.commitment_accuracy ??
+                                            0}
+                                        %
+                                    </span>
+                                )}
+                                <ListFilter className="text-muted-foreground h-4 w-4" />
+                            </div>
                         </div>
                     </CardHeader>
                     <CardContent className="flex-1 pt-2">
