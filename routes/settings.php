@@ -34,6 +34,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('settings/organization', fn () => inertia('settings/organization'))->middleware('can:manage-rbac')->name('organization.index');
     Route::get('settings/workflows', fn () => inertia('settings/workflows'))->middleware('can:manage-rbac')->name('workflows.index');
+    Route::get('settings/audit-logs', fn () => inertia('settings/audit-logs'))->middleware('can:audit.view')->name('admin.audit-logs.index');
 
     // Knowledge Base / Documentation CMS (Khusus Superadmin)
     Route::get('settings/docs', [AdminDocPageController::class, 'index'])->middleware('can:manage-rbac')->name('admin.docs.index');
