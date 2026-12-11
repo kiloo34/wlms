@@ -67,6 +67,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
         ->whereUuid('id');
     Route::get('/reports/projects', [ProjectReportController::class, 'index']);
     Route::get('/reports/owners/{ownerId}', [ProjectReportController::class, 'owner'])->whereNumber('ownerId');
+    Route::get('/reports/sla-aging', [ProjectReportController::class, 'slaAging']);
 });
 
 Route::middleware(['auth:sanctum'])->prefix('workspaces')->group(function () {
