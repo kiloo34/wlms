@@ -20,6 +20,7 @@ import {
     Database,
     BookOpen,
     BellRing,
+    Activity,
 } from 'lucide-react';
 import type { NavItem } from '@/types';
 import { Card } from '@/components/ui/card';
@@ -27,7 +28,10 @@ import { Card } from '@/components/ui/card';
 // ─── Sidebar Nav Groups ────────────────────────────────────────────────────────
 type NavGroup = { title: string; items: NavItem[] };
 
-const getSidebarNavGroups = (isSuperAdmin: boolean): NavGroup[] => {
+const getSidebarNavGroups = (
+    isSuperAdmin: boolean,
+    canViewAudit: boolean,
+): NavGroup[] => {
     const groups: NavGroup[] = [
         {
             title: 'Personal',
@@ -78,6 +82,22 @@ const getSidebarNavGroups = (isSuperAdmin: boolean): NavGroup[] => {
                     href: '/admin/import-workload',
                     icon: Database,
                 },
+                {
+                    title: 'Audit Logs',
+                    href: '/settings/audit-logs',
+                    icon: Activity,
+                },
+            ],
+        });
+    } else if (canViewAudit) {
+        groups.push({
+            title: 'Company',
+            items: [
+                {
+                    title: 'Audit Logs',
+                    href: '/settings/audit-logs',
+                    icon: Activity,
+                },
             ],
         });
     }
@@ -92,8 +112,13 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
         auth: { user: { permissions?: string[] } };
     };
 
-    const isSuperAdmin = auth?.user?.permissions?.includes('*') ?? false;
-    const navGroups = getSidebarNavGroups(isSuperAdmin);
+    const perms = auth?.user?.permissions ?? [];
+    const isSuperAdmin = perms.includes('*');
+    const canViewAudit =
+        isSuperAdmin ||
+        perms.includes('audit:view') ||
+        perms.includes('audit:manage');
+    const navGroups = getSidebarNavGroups(isSuperAdmin, canViewAudit);
 
     return (
         <div className="min-h-screen pb-12">

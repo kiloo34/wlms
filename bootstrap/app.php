@@ -2,6 +2,7 @@
 
 use App\Shared\Presentation\Http\Middleware\HandleAppearance;
 use App\Shared\Presentation\Http\Middleware\HandleInertiaRequests;
+use App\Shared\Presentation\Http\Middleware\RecordUserAccessLog;
 use App\Shared\Presentation\Http\Middleware\SetLocale;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -42,6 +43,7 @@ return Application::configure(basePath: dirname(__DIR__))
             SetLocale::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
+            RecordUserAccessLog::class,
         ]);
 
         $middleware->alias([
@@ -54,6 +56,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->api(append: [
             'throttle:api',
+            RecordUserAccessLog::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
