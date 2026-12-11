@@ -962,5 +962,7 @@
     "Workspace channel": "Kanal ruang kerja",
     "Coordinate with workspace members": "Koordinasi dengan anggota ruang kerja",
     "Project channel": "Kanal proyek",
-    "Discuss sprints, tasks, and delivery": "Diskusi sprint, tugas, dan progres"
+    "Discuss sprints, tasks, and delivery": "Diskusi sprint, tugas, dan progres",
+    "Avg velocity": "Rata-rata velocity",
+    "Accuracy": "Akurasi"
 }
