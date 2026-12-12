@@ -52,22 +52,25 @@ export default function WorkspacesIndex() {
             <Head title={t('Workspaces')} />
 
             <div className="flex h-full w-full flex-col gap-6 p-6">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                        <h1 className="text-2xl font-bold tracking-tight">
+                        <h1 className="text-2xl font-semibold tracking-tight">
                             {t('Workspaces')}
                         </h1>
-                        <p className="text-muted-foreground mt-1">
+                        <p className="text-muted-foreground mt-1 text-sm">
                             {t(
-                                "Manage your team's work environments and projects.",
+                                'Manage workspaces and monitor weekly team capacity',
                             )}
                         </p>
                     </div>
 
                     {hasManagePermission && (
                         <CreateWorkspaceModal>
-                            <Button>
-                                <Plus className="mr-2 h-4 w-4" />
+                            <Button className="shrink-0 bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500">
+                                <Plus
+                                    className="mr-2 h-4 w-4"
+                                    strokeWidth={1.5}
+                                />
                                 {t('New Workspace')}
                             </Button>
                         </CreateWorkspaceModal>
@@ -75,7 +78,7 @@ export default function WorkspacesIndex() {
                 </div>
 
                 {error ? (
-                    <div className="border-destructive/50 bg-destructive/10 text-destructive rounded-lg border p-4">
+                    <div className="border-destructive/50 bg-destructive/10 text-destructive rounded-lg border p-4 text-sm">
                         {t(
                             'Failed to load workspaces. Please try again later.',
                         )}
@@ -88,20 +91,41 @@ export default function WorkspacesIndex() {
                                 workspaces={workspaces}
                             />
                         )}
-                        <WorkspaceList
-                            workspaces={workspaces}
-                            isLoading={isLoading}
-                            onSelectWorkspace={(id) =>
-                                router.visit(
-                                    projectsIndex({
-                                        query: { workspace_id: id },
-                                    }).url,
-                                )
-                            }
-                            onUpdateWorkspace={handleUpdate}
-                            onArchiveWorkspace={handleArchive}
-                            canManage={hasManagePermission}
-                        />
+
+                        <section className="space-y-4">
+                            <div className="flex items-center justify-between border-b pb-3">
+                                <div className="flex items-center gap-2">
+                                    <h2 className="text-base font-medium">
+                                        {t('Workspace Directory')}
+                                    </h2>
+                                    {!isLoading && (
+                                        <span className="text-muted-foreground font-mono text-xs tabular-nums">
+                                            {workspaces.length}
+                                        </span>
+                                    )}
+                                </div>
+                                <span className="text-muted-foreground hidden text-xs sm:inline">
+                                    {t(
+                                        'Select a workspace to open its projects',
+                                    )}
+                                </span>
+                            </div>
+
+                            <WorkspaceList
+                                workspaces={workspaces}
+                                isLoading={isLoading}
+                                onSelectWorkspace={(id) =>
+                                    router.visit(
+                                        projectsIndex({
+                                            query: { workspace_id: id },
+                                        }).url,
+                                    )
+                                }
+                                onUpdateWorkspace={handleUpdate}
+                                onArchiveWorkspace={handleArchive}
+                                canManage={hasManagePermission}
+                            />
+                        </section>
                     </>
                 )}
             </div>
