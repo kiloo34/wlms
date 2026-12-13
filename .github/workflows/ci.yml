@@ -2,11 +2,25 @@ name: CI - Code Quality & Testing
 
 on:
   push:
-    branches: [ "main", "staging", "dev" ]
+    branches: ['main', 'qa', 'dev']
   pull_request:
-    branches: [ "main", "staging", "dev" ]
+    branches: ['main', 'qa', 'dev']
 
 jobs:
+  enforce-flow:
+    name: Enforce Branch Flow (main <- qa)
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify PR into main originates from qa
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          if [ "$HEAD_REF" != "qa" ]; then
+            echo "::error::PR into main must originate from qa (got '$HEAD_REF'). Merge feature branches to dev first, then promote dev -> qa."
+            exit 1
+          fi
+
   static-analysis:
     name: 🔎 Static Analysis (Linting & Types)
     runs-on: ubuntu-latest
@@ -25,6 +39,9 @@ jobs:
       - name: Run PHPStan
         run: ./vendor/bin/phpstan analyse --memory-limit=2G
 
+      - name: Run Pint (PHP Style Check)
+        run: ./vendor/bin/pint --parallel --test
+
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
@@ -42,6 +59,9 @@ jobs:
           php artisan key:generate --ansi
           php artisan wayfinder:generate --with-form
 
+      - name: Run Vite+ Lint & Format Check
+        run: npm run check
+
       - name: Run TypeScript Checker
         run: npm run types:check
 
@@ -52,8 +72,7 @@ jobs:
     name: 🧪 Automated Testing (Pest PHP)
     runs-on: ubuntu-latest
     needs: static-analysis
-    
-    # Optional: Spin up PostgreSQL service if SQLite isn't enough for the test matrix
+
     services:
       postgres:
         image: postgres:15
@@ -109,3 +128,35 @@ jobs:
           DB_PASSWORD: password
         run: php artisan test --parallel
 
+  promote-dev-to-qa:
+    name: Auto-Create PR (dev -> qa)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+    needs: [static-analysis, testing]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Create Pull Request from dev to qa if needed
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_PR_TOKEN || github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          ahead=$(gh api "repos/${REPO}/compare/qa...dev" --jq '.ahead_by')
+          if [ "$ahead" -eq 0 ]; then
+            echo "dev is already synced with qa. Skipping PR creation."
+            exit 0
+          fi
+
+          open_count=$(gh pr list --repo "$REPO" --base qa --head dev --state open --json number --jq 'length')
+          if [ "$open_count" -gt 0 ]; then
+            echo "An open PR from dev to qa already exists."
+            exit 0
+          fi
+
+          gh pr create \
+            --repo "$REPO" \
+            --base qa \
+            --head dev \
+            --title "chore(release): promote dev to qa" \
+            --body "Automated promotion PR created after all CI checks and Pest tests passed on \`dev\`."
