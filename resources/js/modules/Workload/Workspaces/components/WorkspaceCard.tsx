@@ -1,13 +1,5 @@
 import { useState } from 'react';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-    CardFooter,
-} from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -15,7 +7,15 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { MoreVertical, Edit, Archive, Users } from 'lucide-react';
+import {
+    Archive,
+    ArrowRight,
+    Building2,
+    Edit,
+    MoreVertical,
+    Users,
+} from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { Workspace } from '../types';
 import { EditWorkspaceDialog } from './EditWorkspaceDialog';
 import { ArchiveWorkspaceDialog } from './ArchiveWorkspaceDialog';
@@ -66,6 +66,15 @@ export function WorkspaceCard({
         }
     };
 
+    const isActive = workspace.status === 'ACTIVE';
+    const ownerLabel = workspace.owner_group_name
+        ? `${workspace.owner_group_name}${workspace.owner_group_code ? ` · ${workspace.owner_group_code}` : ''}`
+        : `${
+              (workspace.owner_group_id || workspace.ownerGroupId || '').split(
+                  '-',
+              )[0]
+          }...`;
+
     return (
         <>
             <Card
@@ -82,41 +91,51 @@ export function WorkspaceCard({
                         onSelect(workspace.id);
                     }
                 }}
-                className={
+                className={cn(
+                    'group flex flex-col justify-between gap-0 py-0 transition-colors duration-150',
                     onSelect
-                        ? 'hover:border-primary focus-visible:ring-ring cursor-pointer transition-colors hover:shadow-md focus-visible:ring-2 focus-visible:outline-none'
-                        : 'hover:border-primary transition-colors'
-                }
+                        ? 'focus-visible:ring-ring cursor-pointer hover:border-blue-600/50 focus-visible:ring-2 focus-visible:outline-none'
+                        : 'hover:border-border',
+                )}
             >
-                <CardHeader>
-                    <div className="flex items-start justify-between">
-                        <div className="flex flex-col gap-1">
-                            <CardTitle className="text-xl">
+                <CardHeader className="p-5 pb-3">
+                    <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0 space-y-1.5">
+                            <CardTitle className="truncate text-base font-semibold transition-colors group-hover:text-blue-600 dark:group-hover:text-blue-400">
                                 {workspace.name}
                             </CardTitle>
-                            <Badge
-                                variant={
-                                    workspace.status === 'ACTIVE'
-                                        ? 'default'
-                                        : 'secondary'
-                                }
-                                className="w-fit"
-                            >
-                                {t(workspace.status)}
-                            </Badge>
+                            <div className="text-muted-foreground inline-flex items-center gap-1.5 text-xs">
+                                <span
+                                    className={cn(
+                                        'h-2 w-2 rounded-full',
+                                        isActive
+                                            ? 'bg-emerald-500'
+                                            : 'bg-muted-foreground/50',
+                                    )}
+                                />
+                                <span>
+                                    {isActive
+                                        ? t('Active')
+                                        : t(workspace.status)}
+                                </span>
+                            </div>
                         </div>
+
                         {canManage && (
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
                                     <Button
                                         variant="ghost"
-                                        className="h-8 w-8 p-0"
+                                        className="h-8 w-8 shrink-0 p-0"
                                         onClick={(e) => e.stopPropagation()}
                                     >
                                         <span className="sr-only">
                                             {t('Open menu')}
                                         </span>
-                                        <MoreVertical className="h-4 w-4" />
+                                        <MoreVertical
+                                            className="h-4 w-4"
+                                            strokeWidth={1.5}
+                                        />
                                     </Button>
                                 </DropdownMenuTrigger>
                                 {/* Menu di-portal, tapi event React tetap bubble ke Card — hentikan agar tidak ikut membuka ruang kerja. */}
@@ -127,56 +146,59 @@ export function WorkspaceCard({
                                     <DropdownMenuItem
                                         onClick={() => setMembersOpen(true)}
                                     >
-                                        <Users className="mr-2 h-4 w-4" />
+                                        <Users
+                                            className="mr-2 h-4 w-4"
+                                            strokeWidth={1.5}
+                                        />
                                         <span>{t('Manage Members')}</span>
                                     </DropdownMenuItem>
                                     <DropdownMenuItem
                                         onClick={() => setEditOpen(true)}
                                     >
-                                        <Edit className="mr-2 h-4 w-4" />
+                                        <Edit
+                                            className="mr-2 h-4 w-4"
+                                            strokeWidth={1.5}
+                                        />
                                         <span>{t('Edit')}</span>
                                     </DropdownMenuItem>
                                     <DropdownMenuItem
                                         onClick={() => setArchiveOpen(true)}
                                         className="text-destructive focus:text-destructive"
                                     >
-                                        <Archive className="mr-2 h-4 w-4" />
+                                        <Archive
+                                            className="mr-2 h-4 w-4"
+                                            strokeWidth={1.5}
+                                        />
                                         <span>{t('Archive')}</span>
                                     </DropdownMenuItem>
                                 </DropdownMenuContent>
                             </DropdownMenu>
                         )}
                     </div>
-                    <CardDescription className="pt-2">
-                        {t('ID')}: {(workspace?.id || '').split('-')[0]}...
-                    </CardDescription>
                 </CardHeader>
-                <CardContent>
-                    <div className="text-muted-foreground text-sm">
-                        {t('Owned by Group')}:{' '}
-                        {workspace.owner_group_name
-                            ? `${workspace.owner_group_name}${workspace.owner_group_code ? ` (${workspace.owner_group_code})` : ''}`
-                            : `${
-                                  (
-                                      workspace.owner_group_id ||
-                                      workspace.ownerGroupId ||
-                                      ''
-                                  ).split('-')[0]
-                              }...`}
+
+                <CardContent className="px-5 pt-0 pb-5">
+                    <div className="text-muted-foreground flex items-center gap-2 text-xs">
+                        <Building2
+                            className="h-4 w-4 shrink-0"
+                            strokeWidth={1.5}
+                        />
+                        <span className="truncate">{ownerLabel}</span>
+                    </div>
+
+                    <div className="mt-4 flex items-center justify-between border-t pt-3 text-xs">
+                        <span className="text-muted-foreground">
+                            {t('Team workspace')}
+                        </span>
+                        <span className="inline-flex items-center gap-1 font-medium text-blue-600 transition-transform duration-150 group-hover:translate-x-0.5 dark:text-blue-400">
+                            {t('Open projects')}
+                            <ArrowRight
+                                className="h-3.5 w-3.5"
+                                strokeWidth={1.5}
+                            />
+                        </span>
                     </div>
                 </CardContent>
-                <CardFooter>
-                    <Button
-                        variant="outline"
-                        className="w-full"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            onSelect?.(workspace.id);
-                        }}
-                    >
-                        {t('View Workspace')}
-                    </Button>
-                </CardFooter>
             </Card>
 
             <EditWorkspaceDialog
