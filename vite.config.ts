@@ -42,6 +42,8 @@ export default defineConfig({
     },
     lint: {
         ignorePatterns: [
+            '.gemini/**',
+            '.agents/**',
             'vendor/**',
             'node_modules/**',
             'public/**',
@@ -69,6 +71,8 @@ export default defineConfig({
         htmlWhitespaceSensitivity: 'css',
         ignorePatterns: [
             '.github/**',
+            '.gemini/**',
+            '.agents/**',
             'composer.json',
             'resources/js/components/ui/*',
             'resources/views/mail/*',

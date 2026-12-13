@@ -999,7 +999,7 @@
     "No matching tasks.": "Tidak ada tugas yang cocok.",
     "Unassigned": "Belum ditugaskan",
     ":days d overdue": "Telat :days hari",
-    "Due in :days d": "Tenggat :days hari lagi"
+    "Due in :days d": "Tenggat :days hari lagi",
     "Discuss sprints, tasks, and delivery": "Diskusi sprint, tugas, dan progres",
     "Audit Logs": "Log Audit",
     "Requests (24h)": "Permintaan (24j)",
@@ -1024,5 +1024,14 @@
     "Entity": "Entitas",
     "No audit events recorded yet.": "Belum ada event audit yang tercatat.",
     "System": "Sistem",
-    "Page :page of :last (:total records)": "Halaman :page dari :last (:total data)"
+    "Page :page of :last (:total records)": "Halaman :page dari :last (:total data)",
+    "Manage workspaces and monitor weekly team capacity": "Kelola ruang kerja dan pantau kapasitas tim mingguan",
+    "Workspace Directory": "Daftar Ruang Kerja",
+    "Select a workspace to open its projects": "Pilih ruang kerja untuk membuka proyek",
+    "Weekly utilization per member before assigning new work": "Utilisasi jam kerja per anggota sebelum menugaskan pekerjaan baru",
+    "Weekly Utilization": "Utilisasi Mingguan",
+    "No workspaces yet": "Belum ada ruang kerja",
+    "Create a workspace to organize projects and track team capacity": "Buat ruang kerja untuk mengelola proyek dan memantau kapasitas tim",
+    "Team workspace": "Ruang kerja tim",
+    "Open projects": "Buka proyek"
 }

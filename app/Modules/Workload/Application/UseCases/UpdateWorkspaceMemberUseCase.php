@@ -13,25 +13,24 @@ final class UpdateWorkspaceMemberUseCase
     {
         DB::transaction(function () use ($workspaceId, $userId, $role, $dailyCapacityHours): void {
             if ($role !== null && ! in_array($role, ['admin', 'owner'], true)) {
-                $currentMember = DB::table('workspace_members')
+                $adminRows = DB::table('workspace_members')
                     ->where('workspace_id', $workspaceId)
-                    ->where('user_id', $userId)
+                    ->whereIn('role', ['admin', 'owner'])
+                    ->orderBy('user_id')
                     ->lockForUpdate()
-                    ->first();
+                    ->get(['user_id']);
 
-                if ($currentMember !== null && in_array($currentMember->role, ['admin', 'owner'], true)) {
-                    $otherAdminsCount = DB::table('workspace_members')
-                        ->where('workspace_id', $workspaceId)
-                        ->where('user_id', '!=', $userId)
-                        ->whereIn('role', ['admin', 'owner'])
-                        ->lockForUpdate()
-                        ->count();
+                $isTargetAdminOrOwner = $adminRows->contains(
+                    static fn (\stdClass $row): bool => (int) $row->user_id === $userId
+                );
+                $hasOtherAdmin = $adminRows->contains(
+                    static fn (\stdClass $row): bool => (int) $row->user_id !== $userId
+                );
 
-                    if ($otherAdminsCount === 0) {
-                        throw ValidationException::withMessages([
-                            'role' => 'Cannot demote the last remaining admin or owner in the workspace.',
-                        ]);
-                    }
+                if ($isTargetAdminOrOwner && ! $hasOtherAdmin) {
+                    throw ValidationException::withMessages([
+                        'role' => 'Cannot demote the last remaining admin or owner in the workspace.',
+                    ]);
                 }
             }
 

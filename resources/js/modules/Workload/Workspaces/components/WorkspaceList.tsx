@@ -23,9 +23,9 @@ export function WorkspaceList({
     const { t } = useTranslate();
     if (isLoading) {
         return (
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {[1, 2, 3].map((i) => (
-                    <Skeleton key={i} className="h-48 w-full rounded-xl" />
+                    <Skeleton key={i} className="h-40 w-full rounded-xl" />
                 ))}
             </div>
         );
@@ -34,12 +34,12 @@ export function WorkspaceList({
     if (workspaces.length === 0) {
         return (
             <div className="bg-muted/20 flex flex-col items-center justify-center rounded-xl border p-12 text-center">
-                <h3 className="text-lg font-medium">
-                    {t('No Workspaces Found')}
+                <h3 className="text-base font-medium">
+                    {t('No workspaces yet')}
                 </h3>
-                <p className="text-muted-foreground mt-2">
+                <p className="text-muted-foreground mt-1 text-sm">
                     {t(
-                        "You don't have any workspaces yet. Create one to get started.",
+                        'Create a workspace to organize projects and track team capacity',
                     )}
                 </p>
             </div>
@@ -47,7 +47,7 @@ export function WorkspaceList({
     }
 
     return (
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {workspaces.map((workspace) => (
                 <WorkspaceCard
                     key={workspace.id}
