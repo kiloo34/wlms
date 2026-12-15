@@ -6,6 +6,15 @@ on:
   pull_request:
     branches: ['main', 'qa', 'dev']
 
+# Least privilege by default; the promotion job widens this only where it must.
+permissions:
+  contents: read
+
+# Cancel superseded runs on the same ref to save CI minutes.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   enforce-flow:
     name: Enforce Branch Flow (main <- qa)

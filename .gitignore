@@ -33,8 +33,15 @@ Screenshot *.png
 # Temporary Agent Scripts
 .scratch/
 
-
 .agents/
 /.vitest/
 /graphify-out/
 *.csv
+
+# Database dumps & local artifacts (never commit production dumps)
+/wlms_prod.sql
+/wlms_prod.dump
+*.dump
+*.sql.gz
+/test_validation.php
+/revisi/
