@@ -9,7 +9,6 @@ use App\Modules\Workload\Application\Services\WorkloadAccessChecker;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Illuminate\Support\Facades\DB;
 
 class GetIssueTimelineController extends Controller
 {
@@ -20,8 +19,8 @@ class GetIssueTimelineController extends Controller
     public function __invoke(Request $request, string $issueId): JsonResponse
     {
         $user = $request->user();
-        $projectId = DB::table('issues')->where('id', $issueId)->value('project_id');
-        if (! $user || ! $projectId || ! WorkloadAccessChecker::canViewProject($user->id, (string) $projectId)) {
+        $projectId = WorkloadAccessChecker::findProjectIdForIssue($issueId);
+        if (! $user || ! $projectId || ! WorkloadAccessChecker::canViewProject($user->id, $projectId)) {
             abort(403, 'Unauthorized.');
         }
 
