@@ -1033,5 +1033,7 @@
     "No workspaces yet": "Belum ada ruang kerja",
     "Create a workspace to organize projects and track team capacity": "Buat ruang kerja untuk mengelola proyek dan memantau kapasitas tim",
     "Team workspace": "Ruang kerja tim",
-    "Open projects": "Buka proyek"
+    "Open projects": "Buka proyek",
+    "Export Excel (.xlsx)": "Ekspor Excel (.xlsx)",
+    "Export CSV (.csv)": "Ekspor CSV (.csv)"
 }
