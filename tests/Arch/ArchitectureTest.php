@@ -96,12 +96,4 @@ test('new presentation classes do not use DB facade directly')
         'App\Modules\Workload\Presentation\Http\Controllers\WorkflowTransitionController',
         'App\Modules\Workload\Presentation\Http\Controllers\WorkloadSettingsController',
         'App\Modules\Workload\Presentation\Http\Controllers\WorkspaceMemberController',
-        'App\Modules\Workload\Presentation\Http\Requests\ArchiveWorkspaceHttpRequest',
-        'App\Modules\Workload\Presentation\Http\Requests\CreateIssueHttpRequest',
-        'App\Modules\Workload\Presentation\Http\Requests\CreateWorkspaceHttpRequest',
-        'App\Modules\Workload\Presentation\Http\Requests\DeleteIssueHttpRequest',
-        'App\Modules\Workload\Presentation\Http\Requests\GetProjectAnalyticsHttpRequest',
-        'App\Modules\Workload\Presentation\Http\Requests\TransitionIssueHttpRequest',
-        'App\Modules\Workload\Presentation\Http\Requests\UpdateIssueHttpRequest',
-        'App\Modules\Workload\Presentation\Http\Requests\UpdateWorkspaceHttpRequest',
     ]);
