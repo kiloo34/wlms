@@ -68,6 +68,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/access-logs', [AccessAuditController::class, 'accessLogs']);
         Route::get('/audit-logs', [AccessAuditController::class, 'auditLogs']);
     });
+
+    Route::middleware(['can:audit.export', 'throttle:exports'])->prefix('api/admin')->group(function () {
+        Route::get('/access-logs/export', [AccessAuditController::class, 'exportAccessLogs']);
+        Route::get('/audit-logs/export', [AccessAuditController::class, 'exportAuditLogs']);
+    });
     // Modul Organisasi (Struktur Level & Unit)
     Route::middleware('can:manage-rbac')->group(function () {
         Route::prefix('api/org-levels')->group(function () {
