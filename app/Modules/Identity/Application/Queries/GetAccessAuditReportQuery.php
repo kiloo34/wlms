@@ -16,9 +16,9 @@ final class GetAccessAuditReportQuery
      * @param  array<string, mixed>  $filters
      * @return array<string, mixed>
      */
-    public function accessLogs(array $filters = []): array
+    public function accessLogs(array $filters = [], int $maxPerPage = 100): array
     {
-        $perPage = max(1, min(100, (int) ($filters['per_page'] ?? 25)));
+        $perPage = max(1, min($maxPerPage, (int) ($filters['per_page'] ?? 25)));
         $requestedPage = max(1, (int) ($filters['page'] ?? 1));
 
         $since = CarbonImmutable::now()->subDay()->toDateTimeString();
@@ -128,9 +128,9 @@ final class GetAccessAuditReportQuery
      * @param  array<string, mixed>  $filters
      * @return array<string, mixed>
      */
-    public function auditLogs(array $filters = []): array
+    public function auditLogs(array $filters = [], int $maxPerPage = 100): array
     {
-        $perPage = max(1, min(100, (int) ($filters['per_page'] ?? 25)));
+        $perPage = max(1, min($maxPerPage, (int) ($filters['per_page'] ?? 25)));
         $requestedPage = max(1, (int) ($filters['page'] ?? 1));
 
         $baseQuery = DB::table('audit_logs')
