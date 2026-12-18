@@ -2,13 +2,12 @@
 
 namespace App\Modules\Identity\Presentation\Http\Controllers\Settings;
 
+use App\Modules\Identity\Application\UseCases\Auth\RevokeOtherUserSessionsCommand;
 use App\Modules\Identity\Presentation\Http\Requests\Settings\PasswordUpdateRequest;
 use App\Modules\Identity\Presentation\Http\Requests\Settings\TwoFactorAuthenticationRequest;
 use App\Shared\Presentation\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -56,7 +55,7 @@ class SecurityController extends Controller
     /**
      * Update the user's password.
      */
-    public function update(PasswordUpdateRequest $request): RedirectResponse
+    public function update(PasswordUpdateRequest $request, RevokeOtherUserSessionsCommand $command): RedirectResponse
     {
         $request->user()->update([
             'password' => $request->password,
@@ -64,12 +63,10 @@ class SecurityController extends Controller
 
         Auth::logoutOtherDevices($request->password);
 
-        if (Schema::hasTable('sessions')) {
-            DB::table('sessions')
-                ->where('user_id', $request->user()->getAuthIdentifier())
-                ->where('id', '!=', (string) $request->session()->getId())
-                ->delete();
-        }
+        $command->execute(
+            $request->user()->getAuthIdentifier(),
+            (string) $request->session()->getId()
+        );
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Password updated.')]);
 
