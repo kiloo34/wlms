@@ -4,20 +4,9 @@ Daftar technical debt yang sengaja ditunda agar dikerjakan pada branch & PR terp
 
 ---
 
-## TD-01: Bersihkan `DB::` di 8 Workload Form Requests
+## TD-01: Bersihkan `DB::` di 8 Workload Form Requests (Selesai)
 
-- **Branch usulan:** `refactor/workload-requests-db`
-- **Target file (`app/Modules/Workload/Presentation/Http/Requests/`):**
-    - `ArchiveWorkspaceHttpRequest.php`
-    - `CreateIssueHttpRequest.php`
-    - `CreateWorkspaceHttpRequest.php`
-    - `DeleteIssueHttpRequest.php`
-    - `GetProjectAnalyticsHttpRequest.php`
-    - `TransitionIssueHttpRequest.php`
-    - `UpdateIssueHttpRequest.php`
-    - `UpdateWorkspaceHttpRequest.php`
-- **Rencana:** Pindahkan cek eksistensi & otorisasi ke helper `WorkloadAccessChecker`, lalu hapus ke-8 class dari allowlist [`tests/Arch/ArchitectureTest.php`](../tests/Arch/ArchitectureTest.php).
-- **Syarat selesai:** Pest 100% hijau, PHPStan 0 error, allowlist Arch Test berkurang 8 entri.
+- Diselesaikan pada branch `refactor/workload-requests-db`: seluruh cek `DB::` di 8 Form Request `Workload` dipindahkan ke helper `WorkloadAccessChecker` dan ke-8 entri dihapus dari allowlist `tests/Arch/ArchitectureTest.php`.
 
 ## TD-02: Bersihkan `DB::` di Controller Modul Collaboration, Identity & Notification
 
