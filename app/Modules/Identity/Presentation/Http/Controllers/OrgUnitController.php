@@ -2,21 +2,17 @@
 
 namespace App\Modules\Identity\Presentation\Http\Controllers;
 
-use App\Modules\Identity\Application\Services\OrgUnitTreeService;
+use App\Modules\Identity\Application\UseCases\OrgUnit\CreateOrgUnitCommand;
+use App\Modules\Identity\Application\UseCases\OrgUnit\UpdateOrgUnitCommand;
 use App\Modules\Identity\Infrastructure\Persistence\Eloquent\Models\OrgUnitModel;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 class OrgUnitController extends Controller
 {
-    public function __construct(
-        private readonly OrgUnitTreeService $treeService = new OrgUnitTreeService
-    ) {}
-
     public function index(): JsonResponse
     {
         Gate::authorize('manage-rbac');
@@ -48,7 +44,7 @@ class OrgUnitController extends Controller
         return $branch;
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, CreateOrgUnitCommand $command): JsonResponse
     {
         Gate::authorize('manage-rbac');
 
@@ -61,12 +57,7 @@ class OrgUnitController extends Controller
             'max_workspaces' => 'nullable|integer|min:0',
         ]);
 
-        $unit = DB::transaction(function () use ($validated) {
-            $newUnit = OrgUnitModel::create($validated);
-            $this->treeService->registerUnit($newUnit->id, $validated['parent_id'] ?? null);
-
-            return $newUnit;
-        });
+        $unit = $command->execute($validated);
 
         $unit->load('level');
 
@@ -76,7 +67,7 @@ class OrgUnitController extends Controller
         ], 201);
     }
 
-    public function update(Request $request, string $id): JsonResponse
+    public function update(Request $request, string $id, UpdateOrgUnitCommand $command): JsonResponse
     {
         Gate::authorize('manage-rbac');
 
@@ -91,20 +82,7 @@ class OrgUnitController extends Controller
             'max_workspaces' => 'sometimes|nullable|integer|min:0',
         ]);
 
-        DB::transaction(function () use ($unit, $validated) {
-            $oldParentId = $unit->parent_id;
-            $newParentId = array_key_exists('parent_id', $validated) ? $validated['parent_id'] : $oldParentId;
-
-            if ($newParentId === $unit->id) {
-                abort(422, 'Cannot set an organization unit as its own parent.');
-            }
-
-            $unit->update($validated);
-
-            if ($oldParentId !== $newParentId) {
-                $this->treeService->moveSubtree($unit->id, $newParentId);
-            }
-        });
+        $command->execute($unit, $validated);
 
         $unit->load('level');
 

@@ -2,14 +2,13 @@
 
 namespace App\Modules\Identity\Presentation\Http\Controllers\RBAC;
 
+use App\Modules\Identity\Application\UseCases\RBAC\BulkCreateUsersCommand;
+use App\Modules\Identity\Application\UseCases\RBAC\CreateUserCommand;
 use App\Modules\Identity\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use App\Modules\Identity\Infrastructure\Persistence\Eloquent\Models\UserRoleModel;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 
 class UserController extends Controller
 {
@@ -58,7 +57,7 @@ class UserController extends Controller
         return response()->json(['data' => $users]);
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, CreateUserCommand $command): JsonResponse
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
@@ -67,15 +66,12 @@ class UserController extends Controller
             'org_unit_id' => 'nullable|exists:org_units,id',
         ]);
 
-        $user = DB::transaction(function () use ($validated) {
-            return UserModel::create([
-                'uuid' => Str::uuid()->toString(),
-                'name' => $validated['name'],
-                'email' => $validated['email'],
-                'password' => Hash::make($validated['password']),
-                'org_unit_id' => $validated['org_unit_id'] ?? null,
-            ]);
-        });
+        $user = $command->execute(
+            (string) $validated['name'],
+            (string) $validated['email'],
+            (string) $validated['password'],
+            isset($validated['org_unit_id']) ? (string) $validated['org_unit_id'] : null
+        );
 
         return response()->json(['data' => $user], 201);
     }
@@ -95,7 +91,7 @@ class UserController extends Controller
         return response()->json(['data' => $user]);
     }
 
-    public function bulkStore(Request $request): JsonResponse
+    public function bulkStore(Request $request, BulkCreateUsersCommand $command): JsonResponse
     {
         $validated = $request->validate([
             'users' => 'required|array|min:1|max:200',
@@ -110,125 +106,23 @@ class UserController extends Controller
             'skip_duplicates' => 'nullable|boolean',
         ]);
 
-        $defaultPassword = $validated['default_password'] ?? 'Password123!';
-        $defaultOrgUnitId = $validated['default_org_unit_id'] ?? null;
-        $defaultRoleId = $validated['default_role_id'] ?? null;
-        $skipDuplicates = (bool) ($validated['skip_duplicates'] ?? true);
-
         /** @var array<int, array<string, mixed>> $userItems */
         $userItems = is_array($validated['users']) ? $validated['users'] : [];
 
-        $requestedEmails = [];
-        foreach ($userItems as $item) {
-            if (! empty($item['email']) && is_string($item['email'])) {
-                $requestedEmails[] = strtolower(trim($item['email']));
-            }
-        }
-
-        $existingEmails = UserModel::whereIn('email', $requestedEmails)
-            ->pluck('email')
-            ->map(fn ($e) => strtolower(trim((string) $e)))
-            ->flip()
-            ->all();
-
-        $seenInBatch = [];
-        $createdUsers = [];
-        $skippedUsers = [];
-
-        if (! $skipDuplicates) {
-            foreach ($userItems as $idx => $item) {
-                $email = strtolower(trim((string) $item['email']));
-                if (isset($existingEmails[$email]) || isset($seenInBatch[$email])) {
-                    return response()->json([
-                        'message' => "Email '{$item['email']}' already exists or is duplicated in list.",
-                        'errors' => [
-                            "users.{$idx}.email" => ["Email '{$item['email']}' already exists."],
-                        ],
-                    ], 422);
-                }
-                $seenInBatch[$email] = true;
-            }
-            $seenInBatch = [];
-        }
-
-        DB::transaction(function () use (
+        $result = $command->execute(
             $userItems,
-            $defaultPassword,
-            $defaultOrgUnitId,
-            $defaultRoleId,
-            $skipDuplicates,
-            $existingEmails,
-            &$seenInBatch,
-            &$createdUsers,
-            &$skippedUsers
-        ) {
-            foreach ($userItems as $item) {
-                $email = strtolower(trim((string) $item['email']));
+            (string) ($validated['default_password'] ?? 'Password123!'),
+            isset($validated['default_org_unit_id']) ? (string) $validated['default_org_unit_id'] : null,
+            isset($validated['default_role_id']) ? (string) $validated['default_role_id'] : null,
+            (bool) ($validated['skip_duplicates'] ?? true)
+        );
 
-                if (isset($existingEmails[$email])) {
-                    if ($skipDuplicates) {
-                        $skippedUsers[] = [
-                            'email' => $item['email'],
-                            'reason' => 'Already exists in database',
-                        ];
-
-                        continue;
-                    }
-                }
-
-                if (isset($seenInBatch[$email])) {
-                    if ($skipDuplicates) {
-                        $skippedUsers[] = [
-                            'email' => $item['email'],
-                            'reason' => 'Duplicate in input batch',
-                        ];
-
-                        continue;
-                    }
-                }
-
-                $seenInBatch[$email] = true;
-
-                $password = ! empty($item['password']) ? (string) $item['password'] : $defaultPassword;
-                $orgUnitId = ! empty($item['org_unit_id']) ? $item['org_unit_id'] : $defaultOrgUnitId;
-                $roleId = ! empty($item['role_id']) ? $item['role_id'] : $defaultRoleId;
-
-                $user = UserModel::create([
-                    'uuid' => Str::uuid()->toString(),
-                    'name' => trim((string) $item['name']),
-                    'email' => $email,
-                    'password' => Hash::make($password),
-                    'org_unit_id' => $orgUnitId,
-                ]);
-
-                if ($roleId) {
-                    DB::table('user_roles')->insert([
-                        'id' => Str::uuid()->toString(),
-                        'user_id' => $user->id,
-                        'role_id' => $roleId,
-                        'context_type' => 'GLOBAL',
-                        'context_id' => null,
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ]);
-                }
-
-                $createdUsers[] = [
-                    'id' => $user->id,
-                    'name' => $user->name,
-                    'email' => $user->email,
-                ];
-            }
-        });
+        if (isset($result['duplicate_error'])) {
+            return response()->json($result['duplicate_error'], 422);
+        }
 
         return response()->json([
-            'data' => [
-                'total_requested' => count($userItems),
-                'created_count' => count($createdUsers),
-                'skipped_count' => count($skippedUsers),
-                'created_users' => $createdUsers,
-                'skipped_users' => $skippedUsers,
-            ],
+            'data' => $result['data'],
         ], 201);
     }
 }

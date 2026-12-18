@@ -5,36 +5,32 @@ declare(strict_types=1);
 namespace App\Modules\Collaboration\Presentation\Http\Controllers;
 
 use App\Modules\Collaboration\Application\DTOs\EditCommentInput;
+use App\Modules\Collaboration\Application\Queries\FindCommentIssueIdQuery;
 use App\Modules\Collaboration\Application\UseCases\EditCommentUseCase;
 use App\Modules\Collaboration\Presentation\Http\Requests\EditCommentHttpRequest;
 use App\Modules\Workload\Application\Services\WorkloadAccessChecker;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Routing\Controller;
-use Illuminate\Support\Facades\DB;
 
 class EditCommentController extends Controller
 {
     public function __construct(
-        private readonly EditCommentUseCase $useCase
+        private readonly EditCommentUseCase $useCase,
+        private readonly FindCommentIssueIdQuery $findCommentIssueIdQuery
     ) {}
 
     public function __invoke(EditCommentHttpRequest $request, string $issueId, string $commentId): JsonResponse
     {
         $user = $request->user();
-        $issue = DB::table('issues')
-            ->where('id', $issueId)
-            ->whereNull('deleted_at')
-            ->first(['project_id']);
+        $projectId = WorkloadAccessChecker::findProjectIdForIssue($issueId, excludeDeleted: true);
 
-        if (! $user || ! $issue || ! WorkloadAccessChecker::canViewProject($user->id, (string) $issue->project_id)) {
+        if (! $user || ! $projectId || ! WorkloadAccessChecker::canViewProject($user->id, $projectId)) {
             abort(403, 'Unauthorized.');
         }
 
-        $commentRow = DB::table('comments')
-            ->where('id', $commentId)
-            ->first(['issue_id']);
+        $commentIssueId = $this->findCommentIssueIdQuery->execute($commentId);
 
-        if ($commentRow && (string) $commentRow->issue_id !== $issueId) {
+        if ($commentIssueId !== null && $commentIssueId !== $issueId) {
             abort(403, 'Comment does not belong to this issue.');
         }
 

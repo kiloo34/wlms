@@ -7,7 +7,6 @@ namespace App\Modules\Workload\Presentation\Http\Requests;
 use App\Modules\Identity\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use App\Modules\Workload\Application\Services\WorkloadAccessChecker;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Facades\DB;
 
 final class DeleteIssueHttpRequest extends FormRequest
 {
@@ -21,21 +20,21 @@ final class DeleteIssueHttpRequest extends FormRequest
 
         $issueId = (string) $this->route('id');
         $projectId = $issueId !== ''
-            ? (string) DB::table('issues')->where('id', $issueId)->value('project_id')
-            : '';
-        $workspaceId = $projectId !== ''
-            ? (string) DB::table('projects')->where('id', $projectId)->value('workspace_id')
-            : '';
+            ? WorkloadAccessChecker::findProjectIdForIssue($issueId)
+            : null;
+        $workspaceId = $projectId !== null
+            ? WorkloadAccessChecker::findWorkspaceIdForProject($projectId)
+            : null;
 
-        if ($projectId !== '' && ! WorkloadAccessChecker::canViewProject($user->id, $projectId, $workspaceId !== '' ? $workspaceId : null)) {
+        if ($projectId !== null && ! WorkloadAccessChecker::canViewProject($user->id, $projectId, $workspaceId)) {
             return false;
         }
 
         return WorkloadAccessChecker::hasPermissionInContext(
             $user->id,
             ['issues:delete', 'issues:manage'],
-            $workspaceId !== '' ? $workspaceId : null,
-            $projectId !== '' ? $projectId : null
+            $workspaceId,
+            $projectId
         );
     }
 
