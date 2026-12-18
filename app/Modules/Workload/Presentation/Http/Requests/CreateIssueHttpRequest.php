@@ -8,7 +8,6 @@ use App\Modules\Identity\Infrastructure\Persistence\Eloquent\Models\UserModel;
 use App\Modules\Workload\Application\Services\WorkloadAccessChecker;
 use App\Modules\Workload\Domain\Enums\WorkType;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -24,17 +23,17 @@ final class CreateIssueHttpRequest extends FormRequest
 
         $projectId = (string) ($this->route('project_id') ?? $this->input('project_id') ?? '');
         $workspaceId = $projectId !== ''
-            ? (string) DB::table('projects')->where('id', $projectId)->value('workspace_id')
-            : '';
+            ? WorkloadAccessChecker::findWorkspaceIdForProject($projectId)
+            : null;
 
-        if ($projectId !== '' && ! WorkloadAccessChecker::canViewProject($user->id, $projectId, $workspaceId !== '' ? $workspaceId : null)) {
+        if ($projectId !== '' && ! WorkloadAccessChecker::canViewProject($user->id, $projectId, $workspaceId)) {
             return false;
         }
 
         return WorkloadAccessChecker::hasPermissionInContext(
             $user->id,
             ['issues:create', 'issues:manage'],
-            $workspaceId !== '' ? $workspaceId : null,
+            $workspaceId,
             $projectId !== '' ? $projectId : null
         );
     }

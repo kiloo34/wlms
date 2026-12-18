@@ -3,12 +3,12 @@
 namespace App\Modules\Identity\Presentation\Http\Controllers\RBAC;
 
 use App\Modules\Identity\Application\UseCases\RBAC\AssignRoleToUserCommand;
+use App\Modules\Identity\Application\UseCases\RBAC\RevokeRoleFromUserCommand;
 use App\Modules\Workload\Application\Services\WorkloadAccessChecker;
 use App\Shared\Presentation\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Illuminate\Support\Facades\DB;
 
 class UserRoleController extends Controller
 {
@@ -36,7 +36,7 @@ class UserRoleController extends Controller
         return response()->json(['message' => 'Role assigned to user successfully']);
     }
 
-    public function revoke(Request $request): JsonResponse
+    public function revoke(Request $request, RevokeRoleFromUserCommand $command): JsonResponse
     {
         $validated = $request->validate([
             'user_id' => 'required|exists:users,id',
@@ -45,22 +45,14 @@ class UserRoleController extends Controller
             'context_id' => 'nullable|string',
         ]);
 
-        $query = DB::table('user_roles')
-            ->where('user_id', $validated['user_id'])
-            ->where('role_id', $validated['role_id']);
-
-        if (array_key_exists('context_type', $validated) && $validated['context_type'] !== null) {
-            $query->where('context_type', strtoupper((string) $validated['context_type']));
-            if (array_key_exists('context_id', $validated)) {
-                if ($validated['context_id'] === null || $validated['context_id'] === '') {
-                    $query->whereNull('context_id');
-                } else {
-                    $query->where('context_id', $validated['context_id']);
-                }
-            }
-        }
-
-        $query->delete();
+        $command->execute(
+            $validated['user_id'],
+            (string) $validated['role_id'],
+            array_key_exists('context_type', $validated),
+            isset($validated['context_type']) ? (string) $validated['context_type'] : null,
+            array_key_exists('context_id', $validated),
+            isset($validated['context_id']) ? (string) $validated['context_id'] : null,
+        );
 
         HandleInertiaRequests::forgetUserPermissions($validated['user_id']);
         WorkloadAccessChecker::flushRequestCache();

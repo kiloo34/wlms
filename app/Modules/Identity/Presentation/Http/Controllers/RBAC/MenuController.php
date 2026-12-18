@@ -2,16 +2,16 @@
 
 namespace App\Modules\Identity\Presentation\Http\Controllers\RBAC;
 
+use App\Modules\Identity\Application\Queries\ListMenusQuery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Routing\Controller;
-use Illuminate\Support\Facades\DB;
 
 class MenuController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(ListMenusQuery $query): JsonResponse
     {
         try {
-            $menus = DB::table('menus')->orderBy('sort_order')->get();
+            $menus = $query->execute();
 
             return response()->json(['data' => $menus]);
         } catch (\Exception $e) {

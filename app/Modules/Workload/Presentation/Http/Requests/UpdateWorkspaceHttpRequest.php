@@ -6,7 +6,6 @@ namespace App\Modules\Workload\Presentation\Http\Requests;
 
 use App\Modules\Workload\Application\Services\WorkloadAccessChecker;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Facades\DB;
 
 final class UpdateWorkspaceHttpRequest extends FormRequest
 {
@@ -19,7 +18,7 @@ final class UpdateWorkspaceHttpRequest extends FormRequest
 
         $workspaceId = (string) ($this->route('id') ?? $this->route('workspaceId') ?? '');
         if ($workspaceId !== '') {
-            if (! DB::table('workspaces')->where('id', $workspaceId)->exists()) {
+            if (! WorkloadAccessChecker::workspaceExists($workspaceId, false)) {
                 return WorkloadAccessChecker::isSuperAdmin($user->id) || $user->hasPermission('workspaces:manage') || $user->hasPermission('workspaces:edit');
             }
 
