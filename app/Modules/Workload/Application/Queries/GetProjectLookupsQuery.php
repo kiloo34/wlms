@@ -25,19 +25,8 @@ final class GetProjectLookupsQuery
      */
     public function getLookupsForProject(string $workspaceId, ?string $workflowId, ?string $projectId = null): array
     {
-        $issueTypes = Cache::remember(
-            'lookups:issue_types',
-            3600,
-            static fn () => IssueTypeModel::select('id', 'name', 'slug', 'icon', 'color')->get()
-        );
-        $priorities = Cache::remember(
-            'lookups:priorities',
-            3600,
-            static fn () => PriorityModel::select('id', 'name', 'slug', 'level', 'icon', 'color')
-                ->where('is_active', true)
-                ->orderBy('level')
-                ->get()
-        );
+        $issueTypes = self::cachedIssueTypes();
+        $priorities = self::cachedPriorities();
 
         if (! $workflowId) {
             $defaultWorkflow = WorkflowModel::where('is_default', true)->first();
@@ -61,11 +50,7 @@ final class GetProjectLookupsQuery
         if (! empty($statusIds)) {
             $statuses = StatusModel::select('id', 'name', 'category', 'slug', 'color')->whereIn('id', $statusIds)->get();
         } else {
-            $statuses = Cache::remember(
-                'lookups:statuses',
-                3600,
-                static fn () => StatusModel::select('id', 'name', 'category', 'slug', 'color')->get()
-            );
+            $statuses = self::cachedStatuses();
         }
 
         $users = UserModel::select('users.id', 'users.name')
@@ -88,21 +73,73 @@ final class GetProjectLookupsQuery
     }
 
     /**
-     * @return array{priorities: Collection<int, PriorityModel>}
+     * @return array{priorities: list<array<string, mixed>>}
      */
     public function getPrioritiesOnly(): array
     {
-        /** @var Collection<int, PriorityModel> $priorities */
-        $priorities = Cache::remember(
-            'lookups:priorities',
-            3600,
-            static fn () => PriorityModel::select('id', 'name', 'slug', 'level', 'icon', 'color')
-                ->where('is_active', true)
-                ->orderBy('level')
-                ->get()
-        );
+        return ['priorities' => self::cachedPriorities()];
+    }
 
-        return ['priorities' => $priorities];
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public static function cachedIssueTypes(): array
+    {
+        return self::rememberArray(
+            'lookups:issue_types',
+            static fn (): array => array_values(IssueTypeModel::select('id', 'name', 'slug', 'icon', 'color')->get()->toArray())
+        );
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public static function cachedPriorities(): array
+    {
+        return self::rememberArray(
+            'lookups:priorities',
+            static fn (): array => array_values(
+                PriorityModel::select('id', 'name', 'slug', 'level', 'icon', 'color')
+                    ->where('is_active', true)
+                    ->orderBy('level')
+                    ->get()
+                    ->toArray()
+            )
+        );
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public static function cachedStatuses(): array
+    {
+        return self::rememberArray(
+            'lookups:statuses',
+            static fn (): array => array_values(StatusModel::select('id', 'name', 'category', 'slug', 'color')->get()->toArray())
+        );
+    }
+
+    /**
+     * Cache plain arrays only so config/cache.php serializable_classes=false never produces __PHP_Incomplete_Class.
+     *
+     * @param  \Closure(): list<array<string, mixed>>  $loader
+     * @return list<array<string, mixed>>
+     */
+    private static function rememberArray(string $key, \Closure $loader): array
+    {
+        $cached = Cache::get($key);
+        if (is_array($cached)) {
+            return array_values($cached);
+        }
+
+        if ($cached !== null) {
+            Cache::forget($key);
+        }
+
+        $fresh = $loader();
+        Cache::put($key, $fresh, 3600);
+
+        return $fresh;
     }
 
     /**
