@@ -66,8 +66,10 @@ Route::middleware(['auth:sanctum'])->group(function () {
         ->whereIn('type', ReferenceDirectoryQuery::TYPES)
         ->whereUuid('id');
     Route::get('/reports/projects', [ProjectReportController::class, 'index']);
+    Route::get('/reports/projects/export', [ProjectReportController::class, 'exportProjects'])->middleware(['can:reports.export', 'throttle:exports']);
     Route::get('/reports/owners/{ownerId}', [ProjectReportController::class, 'owner'])->whereNumber('ownerId');
     Route::get('/reports/sla-aging', [ProjectReportController::class, 'slaAging']);
+    Route::get('/reports/sla-aging/export', [ProjectReportController::class, 'exportSlaAging'])->middleware(['can:reports.export', 'throttle:exports']);
 });
 
 Route::middleware(['auth:sanctum'])->prefix('workspaces')->group(function () {
