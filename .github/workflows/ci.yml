@@ -20,6 +20,7 @@ jobs:
     name: Enforce Branch Flow (main <- qa)
     if: github.event_name == 'pull_request' && github.base_ref == 'main'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Verify PR into main originates from qa
         env:
@@ -33,6 +34,7 @@ jobs:
   static-analysis:
     name: 🔎 Static Analysis (Linting & Types)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
 
@@ -42,8 +44,18 @@ jobs:
           php-version: '8.4'
           coverage: none
 
+      - name: Cache Composer Dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/composer
+          key: composer-${{ runner.os }}-php84-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-php84-
+
       - name: Install Composer Dependencies
         run: composer install -q --no-ansi --no-interaction --no-scripts --no-progress --prefer-dist
+
+      - name: Run Composer Security Audit
+        run: composer audit --locked
 
       - name: Run PHPStan
         run: ./vendor/bin/phpstan analyse --memory-limit=2G
@@ -81,6 +93,7 @@ jobs:
     name: 🧪 Automated Testing (Pest PHP)
     runs-on: ubuntu-latest
     needs: static-analysis
+    timeout-minutes: 20
 
     services:
       postgres:
@@ -109,6 +122,13 @@ jobs:
 
       - name: Copy .env
         run: php -r "file_exists('.env') || copy('.env.example', '.env');"
+
+      - name: Cache Composer Dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/composer
+          key: composer-${{ runner.os }}-php84-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-php84-
 
       - name: Install Composer Dependencies
         run: composer install -q --no-ansi --no-interaction --no-scripts --no-progress --prefer-dist
@@ -142,6 +162,7 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
     needs: [static-analysis, testing]
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read
       pull-requests: write
