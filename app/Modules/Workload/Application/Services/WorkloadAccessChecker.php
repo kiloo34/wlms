@@ -653,4 +653,47 @@ final class WorkloadAccessChecker
 
         return $query->exists();
     }
+
+    public static function findProjectIdForIssue(string $issueId, bool $excludeDeleted = false): ?string
+    {
+        $query = DB::table('issues')->where('id', $issueId);
+        if ($excludeDeleted) {
+            $query->whereNull('deleted_at');
+        }
+
+        $projectId = $query->value('project_id');
+
+        return $projectId !== null && (string) $projectId !== '' ? (string) $projectId : null;
+    }
+
+    public static function findActiveProjectWithWorkspace(string $projectId): ?\stdClass
+    {
+        return DB::table('projects')
+            ->join('workspaces', 'workspaces.id', '=', 'projects.workspace_id')
+            ->where('projects.id', $projectId)
+            ->whereNull('projects.deleted_at')
+            ->whereNull('workspaces.deleted_at')
+            ->first([
+                'projects.id',
+                'projects.workspace_id',
+                'projects.lead_id',
+                'workspaces.owner_group_id',
+                'workspaces.status',
+            ]);
+    }
+
+    public static function orgUnitExists(string $orgUnitId): bool
+    {
+        return Schema::hasTable('org_units')
+            && DB::table('org_units')->where('id', $orgUnitId)->exists();
+    }
+
+    public static function isOrgUnitDescendant(string $ancestorId, string $descendantId): bool
+    {
+        return Schema::hasTable('org_unit_closures')
+            && DB::table('org_unit_closures')
+                ->where('ancestor_id', $ancestorId)
+                ->where('descendant_id', $descendantId)
+                ->exists();
+    }
 }

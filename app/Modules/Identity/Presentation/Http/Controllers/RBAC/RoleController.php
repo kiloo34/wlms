@@ -2,6 +2,9 @@
 
 namespace App\Modules\Identity\Presentation\Http\Controllers\RBAC;
 
+use App\Modules\Identity\Application\UseCases\RBAC\CreateRoleCommand;
+use App\Modules\Identity\Application\UseCases\RBAC\DeleteRoleCommand;
+use App\Modules\Identity\Application\UseCases\RBAC\UpdateRoleCommand;
 use App\Modules\Identity\Application\UseCases\RBAC\UpdateRoleMenusCommand;
 use App\Modules\Identity\Application\UseCases\RBAC\UpdateRolePermissionsCommand;
 use App\Modules\Identity\Infrastructure\Persistence\Eloquent\Models\RoleModel;
@@ -9,9 +12,7 @@ use App\Shared\Presentation\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class RoleController extends Controller
@@ -23,20 +24,17 @@ class RoleController extends Controller
         return response()->json(['data' => $roles]);
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, CreateRoleCommand $command): JsonResponse
     {
         $validated = $request->validate([
             'name' => 'required|string|max:50|unique:roles,name',
             'scope' => 'required|string|in:GLOBAL,WORKSPACE,PROJECT',
         ]);
 
-        $role = DB::transaction(function () use ($validated) {
-            return RoleModel::create([
-                'id' => Str::uuid()->toString(),
-                'name' => $validated['name'],
-                'scope' => $validated['scope'],
-            ]);
-        });
+        $role = $command->execute(
+            (string) $validated['name'],
+            (string) $validated['scope']
+        );
 
         return response()->json(['data' => $role], 201);
     }
@@ -48,7 +46,7 @@ class RoleController extends Controller
         return response()->json(['data' => $role]);
     }
 
-    public function update(Request $request, string $id): JsonResponse
+    public function update(Request $request, string $id, UpdateRoleCommand $command): JsonResponse
     {
         $role = RoleModel::findOrFail($id);
 
@@ -61,14 +59,12 @@ class RoleController extends Controller
             'scope' => 'required|string|in:GLOBAL,WORKSPACE,PROJECT',
         ]);
 
-        DB::transaction(function () use ($role, $validated) {
-            $role->update($validated);
-        });
+        $command->execute($role, $validated);
 
         return response()->json(['data' => $role]);
     }
 
-    public function destroy(string $id): JsonResponse
+    public function destroy(string $id, DeleteRoleCommand $command): JsonResponse
     {
         $role = RoleModel::findOrFail($id);
 
@@ -76,12 +72,7 @@ class RoleController extends Controller
             return response()->json(['message' => 'Cannot delete Superadmin system role.'], 422);
         }
 
-        DB::transaction(function () use ($role) {
-            $role->permissions()->detach();
-            // User roles might need to be detached as well based on business rules
-            DB::table('user_roles')->where('role_id', $role->id)->delete();
-            $role->delete();
-        });
+        $command->execute($role);
 
         HandleInertiaRequests::bumpGlobalPermissionsVersion();
 

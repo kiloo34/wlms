@@ -6,7 +6,6 @@ namespace App\Modules\Workload\Presentation\Http\Requests;
 
 use App\Modules\Workload\Application\Services\WorkloadAccessChecker;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Facades\DB;
 
 final class GetProjectAnalyticsHttpRequest extends FormRequest
 {
@@ -22,18 +21,7 @@ final class GetProjectAnalyticsHttpRequest extends FormRequest
             abort(404, 'Project not found.');
         }
 
-        $project = DB::table('projects')
-            ->join('workspaces', 'workspaces.id', '=', 'projects.workspace_id')
-            ->where('projects.id', $projectId)
-            ->whereNull('projects.deleted_at')
-            ->whereNull('workspaces.deleted_at')
-            ->first([
-                'projects.id',
-                'projects.workspace_id',
-                'projects.lead_id',
-                'workspaces.owner_group_id',
-                'workspaces.status',
-            ]);
+        $project = WorkloadAccessChecker::findActiveProjectWithWorkspace($projectId);
 
         if (! $project) {
             abort(404, 'Project not found.');

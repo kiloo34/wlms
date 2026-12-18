@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Workload\Presentation\Http\Requests;
 
+use App\Modules\Workload\Application\Services\WorkloadAccessChecker;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 final class CreateWorkspaceHttpRequest extends FormRequest
@@ -48,11 +47,8 @@ final class CreateWorkspaceHttpRequest extends FormRequest
 
         $requestedGroupId = $this->input('target_org_unit_id') ?? $this->input('owner_group_id');
         if (is_string($requestedGroupId) && Str::isUuid($requestedGroupId) && $requestedGroupId !== (string) $user->org_unit_id) {
-            if (Schema::hasTable('org_units') && DB::table('org_units')->where('id', $requestedGroupId)->exists()) {
-                $isDescendant = Schema::hasTable('org_unit_closures') && DB::table('org_unit_closures')
-                    ->where('ancestor_id', (string) $user->org_unit_id)
-                    ->where('descendant_id', $requestedGroupId)
-                    ->exists();
+            if (WorkloadAccessChecker::orgUnitExists($requestedGroupId)) {
+                $isDescendant = WorkloadAccessChecker::isOrgUnitDescendant((string) $user->org_unit_id, $requestedGroupId);
 
                 if (! $isDescendant && ! $user->hasRole('Superadmin')) {
                     return false;
@@ -102,11 +98,8 @@ final class CreateWorkspaceHttpRequest extends FormRequest
         $requestedGroupId = $this->input('target_org_unit_id') ?? $this->input('owner_group_id');
 
         if (is_string($requestedGroupId) && Str::isUuid($requestedGroupId) && $requestedGroupId !== $userOrgUnitId) {
-            if (Schema::hasTable('org_units') && DB::table('org_units')->where('id', $requestedGroupId)->exists()) {
-                $isDescendant = Schema::hasTable('org_unit_closures') && DB::table('org_unit_closures')
-                    ->where('ancestor_id', $userOrgUnitId)
-                    ->where('descendant_id', $requestedGroupId)
-                    ->exists();
+            if (WorkloadAccessChecker::orgUnitExists($requestedGroupId)) {
+                $isDescendant = WorkloadAccessChecker::isOrgUnitDescendant($userOrgUnitId, $requestedGroupId);
 
                 if ($isDescendant || $user->hasRole('Superadmin')) {
                     return $requestedGroupId;

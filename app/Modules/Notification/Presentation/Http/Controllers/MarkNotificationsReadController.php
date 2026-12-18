@@ -4,21 +4,15 @@ declare(strict_types=1);
 
 namespace App\Modules\Notification\Presentation\Http\Controllers;
 
-use App\Modules\Notification\Infrastructure\Persistence\Eloquent\Models\NotificationModel;
+use App\Modules\Notification\Application\UseCases\MarkNotificationsReadUseCase;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 final class MarkNotificationsReadController
 {
-    public function __invoke(Request $request): JsonResponse
+    public function __invoke(Request $request, MarkNotificationsReadUseCase $useCase): JsonResponse
     {
-        $userId = $request->user()->id;
-
-        $affected = DB::transaction(fn () => NotificationModel::where('user_id', $userId)
-            ->whereNull('read_at')
-            ->update(['read_at' => now()])
-        );
+        $affected = $useCase->execute((int) $request->user()->id);
 
         return response()->json([
             'message' => 'Notifications marked as read.',
