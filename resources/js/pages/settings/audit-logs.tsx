@@ -1,7 +1,16 @@
 import { useState } from 'react';
 import { Head } from '@inertiajs/react';
 import { useQuery } from '@tanstack/react-query';
-import { Activity, Clock, Search, ShieldAlert, Users } from 'lucide-react';
+import {
+    Activity,
+    Clock,
+    Download,
+    FileSpreadsheet,
+    FileText,
+    Search,
+    ShieldAlert,
+    Users,
+} from 'lucide-react';
 import axios from '@/lib/axios';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -12,10 +21,17 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useTranslate } from '@/hooks/useTranslate';
+import { usePermission } from '@/hooks/usePermission';
 
 interface AccessLogItem {
     id: number;
@@ -72,6 +88,8 @@ type StatusGroup = 'all' | 'forbidden' | 'error';
 
 export default function AuditLogsPage() {
     const { t, locale } = useTranslate();
+    const { can } = usePermission();
+    const canExport = can('audit:export');
     const [tab, setTab] = useState<'access' | 'audit'>('access');
     const [search, setSearch] = useState('');
     const [statusGroup, setStatusGroup] = useState<StatusGroup>('all');
@@ -137,6 +155,24 @@ export default function AuditLogsPage() {
             timeStyle: 'short',
         });
 
+    const buildExportUrl = (format: 'xlsx' | 'csv') => {
+        const params = new URLSearchParams({ format });
+        if (search.trim()) {
+            params.set('search', search.trim());
+        }
+        if (fromDate) {
+            params.set('from', fromDate);
+        }
+        if (toDate) {
+            params.set('to', toDate);
+        }
+        if (tab === 'access') {
+            params.set('status_group', statusGroup);
+            return `/api/admin/access-logs/export?${params.toString()}`;
+        }
+        return `/api/admin/audit-logs/export?${params.toString()}`;
+    };
+
     const summary = accessData?.summary;
 
     return (
@@ -171,13 +207,45 @@ export default function AuditLogsPage() {
                 )}
 
                 <Card>
-                    <CardHeader className="border-b pb-4">
-                        <CardTitle>{t('Audit Logs')}</CardTitle>
-                        <CardDescription>
-                            {t(
-                                'Monitor user HTTP access traffic, denied attempts, and business audit trails.',
-                            )}
-                        </CardDescription>
+                    <CardHeader className="flex flex-col gap-3 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                            <CardTitle>{t('Audit Logs')}</CardTitle>
+                            <CardDescription>
+                                {t(
+                                    'Monitor user HTTP access traffic, denied attempts, and business audit trails.',
+                                )}
+                            </CardDescription>
+                        </div>
+                        {canExport && (
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="outline" size="sm">
+                                        <Download className="mr-2 h-4 w-4" />
+                                        {t('Export')}
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                    <DropdownMenuItem asChild>
+                                        <a
+                                            href={buildExportUrl('xlsx')}
+                                            download
+                                        >
+                                            <FileSpreadsheet className="mr-2 h-4 w-4" />
+                                            {t('Export Excel (.xlsx)')}
+                                        </a>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem asChild>
+                                        <a
+                                            href={buildExportUrl('csv')}
+                                            download
+                                        >
+                                            <FileText className="mr-2 h-4 w-4" />
+                                            {t('Export CSV (.csv)')}
+                                        </a>
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        )}
                     </CardHeader>
 
                     <CardContent className="space-y-4 pt-4">

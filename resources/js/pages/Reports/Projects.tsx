@@ -9,6 +9,8 @@ import {
     CalendarX,
     CheckCheck,
     Download,
+    FileSpreadsheet,
+    FileText,
     FolderKanban,
     ListChecks,
     Loader2,
@@ -32,6 +34,12 @@ import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
     Sheet,
@@ -41,6 +49,7 @@ import {
     SheetTitle,
 } from '@/components/ui/sheet';
 import { useTranslate } from '@/hooks/useTranslate';
+import { usePermission } from '@/hooks/usePermission';
 import { useGetWorkspaces } from '@/modules/Workload/Workspaces/hooks/useWorkspaces';
 import { SlaAgingReportTab } from '@/modules/Workload/Reports/SlaAgingReportTab';
 import { RemainingDaysBadge } from '@/modules/Workload/shared/RemainingDaysBadge';
@@ -272,9 +281,12 @@ function StatTile({
 
 export default function ProjectReport() {
     const { t, locale } = useTranslate();
+    const { can } = usePermission();
+    const canExport = can('reports:export');
     const reportRef = useRef<HTMLDivElement>(null);
     const [workspaceId, setWorkspaceId] = useState('all');
     const [includeArchived, setIncludeArchived] = useState(false);
+    const [staleDays, setStaleDays] = useState(7);
     const [healthFilter, setHealthFilter] = useState<Health | 'all'>('all');
     const [activeTab, setActiveTab] = useState<'overview' | 'sla-aging'>(
         'overview',
@@ -350,6 +362,21 @@ export default function ProjectReport() {
         }
     };
 
+    const buildExportUrl = (format: 'xlsx' | 'csv') => {
+        const params = new URLSearchParams({ format });
+        if (workspaceId !== 'all') {
+            params.set('workspace_id', workspaceId);
+        }
+        if (includeArchived) {
+            params.set('include_archived', '1');
+        }
+        if (activeTab === 'sla-aging') {
+            params.set('stale_days', String(staleDays));
+            return `/api/reports/sla-aging/export?${params.toString()}`;
+        }
+        return `/api/reports/projects/export?${params.toString()}`;
+    };
+
     const summary = data?.summary;
 
     return (
@@ -390,6 +417,36 @@ export default function ProjectReport() {
                                 {t('Include archived')}
                             </Label>
                         </div>
+                        {canExport && (
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="outline">
+                                        <Download className="mr-2 h-4 w-4" />
+                                        {t('Export')}
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                    <DropdownMenuItem asChild>
+                                        <a
+                                            href={buildExportUrl('xlsx')}
+                                            download
+                                        >
+                                            <FileSpreadsheet className="mr-2 h-4 w-4" />
+                                            {t('Export Excel (.xlsx)')}
+                                        </a>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem asChild>
+                                        <a
+                                            href={buildExportUrl('csv')}
+                                            download
+                                        >
+                                            <FileText className="mr-2 h-4 w-4" />
+                                            {t('Export CSV (.csv)')}
+                                        </a>
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        )}
                         {activeTab === 'overview' && (
                             <Button
                                 onClick={handleExport}
@@ -842,6 +899,8 @@ export default function ProjectReport() {
                         <SlaAgingReportTab
                             workspaceId={workspaceId}
                             includeArchived={includeArchived}
+                            staleDays={staleDays}
+                            onStaleDaysChange={setStaleDays}
                         />
                     </TabsContent>
                 </Tabs>

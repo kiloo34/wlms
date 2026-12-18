@@ -97,12 +97,18 @@ const STALE_OPTIONS = [3, 7, 14] as const;
 export function SlaAgingReportTab({
     workspaceId,
     includeArchived,
+    staleDays: controlledStaleDays,
+    onStaleDaysChange,
 }: {
     workspaceId: string;
     includeArchived: boolean;
+    staleDays?: number;
+    onStaleDaysChange?: (days: number) => void;
 }) {
     const { t, locale } = useTranslate();
-    const [staleDays, setStaleDays] = useState<number>(7);
+    const [internalStaleDays, setInternalStaleDays] = useState<number>(7);
+    const staleDays = controlledStaleDays ?? internalStaleDays;
+    const setStaleDays = onStaleDaysChange ?? setInternalStaleDays;
     const [filter, setFilter] = useState<IssueFilter>('all');
 
     const { data, isLoading, isError } = useQuery<SlaAgingReportData>({
