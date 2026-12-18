@@ -14,7 +14,7 @@ Daftar technical debt yang sengaja ditunda agar dikerjakan pada branch & PR terp
 
 ## TD-03: Similar Issues Search via `pg_trgm` / Full-Text Search
 
-- **Lokasi:** [`IssueLinkController.php:L35`](../app/Modules/Workload/Presentation/Http/Controllers/IssueLinkController.php#L35)
+- **Lokasi:** [`IssueLinkController.php:L38`](../app/Modules/Workload/Presentation/Http/Controllers/IssueLinkController.php#L38)
 - **Branch usulan:** `perf/similar-issues-pg-trgm`
 - **Trigger:** Jumlah issue dalam 1 proyek melewati **5.000** atau dipakai di luar `IssueLinkController`.
 
@@ -27,3 +27,25 @@ Daftar technical debt yang sengaja ditunda agar dikerjakan pada branch & PR terp
 
 - **Branch usulan:** `perf/cache-dashboard`
 - **Trigger:** Metrik Nightwatch menunjukkan endpoint `/dashboard` masuk daftar slow requests di produksi.
+
+## TD-06: Paginasi Antrean SLA & Aging (> 200 Open Breaches)
+
+- **Lokasi:** [`GetSlaAgingReportQuery.php:L243`](../app/Modules/Workload/Application/Queries/GetSlaAgingReportQuery.php#L243)
+- **Branch usulan:** `perf/sla-aging-pagination`
+- **Trigger:** Jumlah tugas terbuka melewati **200** item sehingga daftar/ekspor tidak terpotong batas hard cap 200 baris.
+
+## TD-07: Streaming Chunked Export Log Akses & Audit (> 5.000 Baris)
+
+- **Lokasi:** [`AccessAuditController.php:L63`](../app/Modules/Identity/Presentation/Http/Controllers/Admin/AccessAuditController.php#L63) dan [`AccessAuditController.php:L100`](../app/Modules/Identity/Presentation/Http/Controllers/Admin/AccessAuditController.php#L100)
+- **Branch usulan:** `perf/audit-export-streaming`
+- **Trigger:** Volume ekspor `user_access_logs` atau `audit_logs` melewati **5.000** baris per unduhan (pindah dari `FromArray` ke `FromQuery` / chunked streaming).
+
+## TD-08: Bersihkan 64 Warning Lint Frontend (`oxlint` / `vp check`)
+
+- **Branch usulan:** `chore/frontend-lint-warnings`
+- **Trigger:** Sebelum mengaktifkan `denyWarnings: true` di `vite.config.ts` (mayoritas `no-unused-vars`, `no-redundant-type-constituents`, `unbound-method` pada file TSX lama).
+
+## TD-09: Error Tracking Produksi (Sentry / Laravel Nightwatch) (Opsional / Prasyarat TD-05)
+
+- **Branch usulan:** `chore/error-tracking`
+- **Trigger:** Sebelum go-live penuh agar error runtime dan slow request `/dashboard` terukur.
