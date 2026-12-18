@@ -8,15 +8,9 @@ Daftar technical debt yang sengaja ditunda agar dikerjakan pada branch & PR terp
 
 - Diselesaikan pada branch `refactor/workload-requests-db`: seluruh cek `DB::` di 8 Form Request `Workload` dipindahkan ke helper `WorkloadAccessChecker` dan ke-8 entri dihapus dari allowlist `tests/Arch/ArchitectureTest.php`.
 
-## TD-02: Bersihkan `DB::` di Controller Modul Collaboration, Identity & Notification
+## TD-02: Bersihkan `DB::` di Controller Modul Collaboration, Identity & Notification (Selesai)
 
-- **Branch usulan:** `refactor/other-modules-presentation-db`
-- **Target file:**
-    - `Collaboration`: `AddCommentController`, `EditCommentController`, `GetIssueTimelineController`
-    - `Identity`: `OrgUnitController`, `MenuController`, `RoleController`, `UserController`, `UserRoleController`, `SecurityController`
-    - `Notification`: `MarkNotificationsReadController`
-- **Rencana:** Pindahkan query/mutasi langsung ke `Application/Queries` & `UseCases` masing-masing modul, lalu kosongkan allowlist `DB` facade di [`tests/Arch/ArchitectureTest.php`](../tests/Arch/ArchitectureTest.php).
-- **Syarat selesai:** Allowlist `DB` facade di `ArchitectureTest.php` menjadi kosong (`0` pengecualian).
+- Diselesaikan lewat 3 spesialis modul (`Collaboration`, `Identity`, `Notification`): seluruh query & transaksi `DB::` dipindah ke `Application/Queries` & `UseCases`, dan seluruh allowlist `DB` facade di [`tests/Arch/ArchitectureTest.php`](../tests/Arch/ArchitectureTest.php) dikosongkan (`0` pengecualian).
 
 ## TD-03: Similar Issues Search via `pg_trgm` / Full-Text Search
 
