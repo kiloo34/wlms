@@ -34,9 +34,12 @@ Screenshot *.png
 .scratch/
 
 .agents/
+.gemini/
+.claude/
 /.vitest/
 /graphify-out/
 *.csv
+database/*.sqlite
 
 # Database dumps & local artifacts (never commit production dumps)
 /wlms_prod.sql
