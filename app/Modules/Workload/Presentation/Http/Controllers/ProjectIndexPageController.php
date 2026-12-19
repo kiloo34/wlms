@@ -36,7 +36,6 @@ final class ProjectIndexPageController extends Controller
                 ! WorkloadAccessChecker::isSuperAdmin($user->id)
                 && ! WorkloadAccessChecker::hasPermissionInAnyScope($user->id, ['projects:view', 'workspaces:view'])
                 && ! WorkloadAccessChecker::hasAnyWorkspaceOrProjectMembership($user->id)
-                && WorkloadAccessChecker::hasAnyUserRole($user->id)
             ) {
                 abort(403, 'Unauthorized.');
             }

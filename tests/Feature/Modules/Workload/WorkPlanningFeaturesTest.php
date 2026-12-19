@@ -230,6 +230,25 @@ test('laporan dan detail owner hanya berisi project yang bisa diakses', function
 
     $this->actingAs($this->outsider);
 
+    // Tanpa permission reports:view, outsider langsung ditolak 403
+    $this->getJson('/api/reports/projects')->assertForbidden();
+    $this->getJson("/api/reports/owners/{$this->owner->id}")->assertForbidden();
+
+    // Dengan permission reports:view tapi tanpa akses workspace, data tetap terisolasi (kosong)
+    $reportRoleId = Str::uuid()->toString();
+    $reportPermId = DB::table('permissions')->where('name', 'reports:view')->value('id') ?? Str::uuid()->toString();
+    DB::table('permissions')->insertOrIgnore([
+        'id' => $reportPermId,
+        'name' => 'reports:view',
+        'description' => 'View reports',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+    DB::table('roles')->insert(['id' => $reportRoleId, 'name' => 'Report Viewer Test', 'scope' => 'GLOBAL', 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('role_permissions')->insert(['role_id' => $reportRoleId, 'permission_id' => $reportPermId]);
+    DB::table('user_roles')->insert(['id' => Str::uuid()->toString(), 'user_id' => $this->outsider->id, 'role_id' => $reportRoleId, 'context_type' => 'GLOBAL', 'created_at' => now(), 'updated_at' => now()]);
+    $this->outsider->refresh();
+
     $this->getJson('/api/reports/projects')
         ->assertOk()
         ->assertJsonPath('data.summary.total_projects', 0)

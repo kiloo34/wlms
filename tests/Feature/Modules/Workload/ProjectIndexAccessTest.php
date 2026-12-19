@@ -44,29 +44,42 @@ function assignRoleWithPermission(UserModel $user, string $permissionName, ?stri
     ]);
 }
 
-test('user with WORKSPACE-scoped role having projects:view can access /projects', function () {
+test('user with WORKSPACE-scoped role having projects:view can access /projects and /workspaces', function () {
     $user = UserModel::factory()->create();
     assignRoleWithPermission($user, 'projects:view', 'WORKSPACE', Str::uuid()->toString());
 
-    $this->actingAs($user)
-        ->get('/projects')
-        ->assertOk();
+    $this->actingAs($user)->get('/projects')->assertOk();
+    $this->actingAs($user)->get('/workspaces')->assertOk();
 });
 
 test('user with PROJECT-scoped role having projects:view can access /projects', function () {
     $user = UserModel::factory()->create();
     assignRoleWithPermission($user, 'projects:view', 'PROJECT', Str::uuid()->toString());
 
-    $this->actingAs($user)
-        ->get('/projects')
-        ->assertOk();
+    $this->actingAs($user)->get('/projects')->assertOk();
 });
 
-test('user with role lacking project or workspace permissions and no membership gets 403 on /projects', function () {
+test('user without any role or permissions is blocked from protected routes but can still access /chat', function () {
     $user = UserModel::factory()->create();
-    assignRoleWithPermission($user, 'audit:view', 'GLOBAL', null);
 
-    $this->actingAs($user)
-        ->get('/projects')
-        ->assertForbidden();
+    $this->actingAs($user)->get('/projects')->assertForbidden();
+    $this->actingAs($user)->get('/workspaces')->assertForbidden();
+    $this->actingAs($user)->get('/reports/projects')->assertForbidden();
+    $this->actingAs($user)->getJson('/api/reports/projects')->assertForbidden();
+    $this->actingAs($user)->getJson('/api/reports/sla-aging')->assertForbidden();
+    $this->actingAs($user)->get('/dashboards')->assertForbidden();
+
+    // Chat tetap terbuka untuk semua user login
+    $this->actingAs($user)->get('/chat')->assertOk();
+});
+
+test('user with reports:view and dashboards:view can access report and dashboard catalog routes', function () {
+    $user = UserModel::factory()->create();
+    assignRoleWithPermission($user, 'reports:view', 'GLOBAL', null);
+    assignRoleWithPermission($user, 'dashboards:view', 'GLOBAL', null);
+
+    $this->actingAs($user)->get('/reports/projects')->assertOk();
+    $this->actingAs($user)->getJson('/api/reports/projects')->assertOk();
+    $this->actingAs($user)->getJson('/api/reports/sla-aging')->assertOk();
+    $this->actingAs($user)->get('/dashboards')->assertOk();
 });
