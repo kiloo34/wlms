@@ -28,28 +28,28 @@ export default function PasskeyItem({ passkey, onDelete }: Props) {
     };
 
     return (
-        <div className="flex items-center justify-between border-b p-4 last:border-b-0">
-            <div className="flex items-center gap-4">
-                <div className="bg-muted flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
-                    <KeyRound className="text-muted-foreground h-5 w-5" />
+        <div className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <div className="flex min-w-0 items-center gap-3.5">
+                <div className="bg-muted flex h-9 w-9 shrink-0 items-center justify-center rounded-lg">
+                    <KeyRound className="text-muted-foreground h-4 w-4" />
                 </div>
-                <div className="space-y-1">
-                    <div className="flex items-center gap-2.5">
-                        <p className="font-medium tracking-tight">
+                <div className="min-w-0 space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-foreground truncate text-sm font-medium">
                             {passkey.name}
                         </p>
                         {passkey.authenticator && (
-                            <span className="bg-muted text-muted-foreground ring-border inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium tracking-wide uppercase ring-1 ring-inset">
+                            <span className="bg-muted text-muted-foreground border-border inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium">
                                 {passkey.authenticator}
                             </span>
                         )}
                     </div>
-                    <p className="text-muted-foreground text-sm">
+                    <p className="text-muted-foreground text-xs tabular-nums">
                         {t('Added')} {passkey.created_at_diff}
                         {passkey.last_used_at_diff && (
                             <>
-                                <span className="text-muted-foreground/50 mx-1">
-                                    /
+                                <span className="text-muted-foreground/50 mx-1.5">
+                                    ·
                                 </span>
                                 {t('Last used')} {passkey.last_used_at_diff}
                             </>
@@ -61,12 +61,12 @@ export default function PasskeyItem({ passkey, onDelete }: Props) {
             <Dialog>
                 <DialogTrigger asChild>
                     <Button
-                        variant="ghost"
+                        variant="outline"
                         size="sm"
-                        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                        className="text-destructive hover:bg-destructive/10 hover:text-destructive min-h-10 w-full shrink-0 sm:min-h-8 sm:w-auto"
                     >
                         <Trash2 className="h-4 w-4" />
-                        <span className="sr-only">Remove</span>
+                        <span>{t('Remove')}</span>
                     </Button>
                 </DialogTrigger>
                 <DialogContent>
