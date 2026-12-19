@@ -10,25 +10,12 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
-import {
-    Popover,
-    PopoverContent,
-    PopoverTrigger,
-} from '@/components/ui/popover';
-import {
-    Command,
-    CommandEmpty,
-    CommandGroup,
-    CommandInput,
-    CommandItem,
-    CommandList,
-} from '@/components/ui/command';
-import { Check, ChevronsUpDown, Shield, Search } from 'lucide-react';
+import { Shield, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { Role, useSyncPermissions, useSyncMenus } from '../../hooks/use-roles';
 import { usePermissions } from '../../hooks/use-permissions';
-import { useMenus } from '../../hooks/use-menus';
+import { Menu, useMenus } from '../../hooks/use-menus';
 import { isAxiosError } from 'axios';
 import { useTranslate } from '@/hooks/useTranslate';
 
@@ -54,15 +41,14 @@ export function ManageRoleAccessDialog({
     >([]);
     const [selectedMenuIds, setSelectedMenuIds] = useState<string[]>([]);
     const [searchQuery, setSearchQuery] = useState('');
-
-    const [openMenus, setOpenMenus] = useState(false);
+    const [menuSearchQuery, setMenuSearchQuery] = useState('');
 
     useEffect(() => {
         if (role && open) {
             setSelectedPermissionIds(role.permissions?.map((p) => p.id) || []);
             setSelectedMenuIds(role.menus?.map((m) => m.id) || []);
-            setOpenMenus(false);
             setSearchQuery('');
+            setMenuSearchQuery('');
         }
     }, [role, open]);
 
@@ -209,12 +195,109 @@ export function ManageRoleAccessDialog({
         );
     };
 
-    const toggleMenu = (id: string) => {
-        setSelectedMenuIds((prev) =>
-            prev.includes(id)
-                ? prev.filter((mId) => mId !== id)
-                : [...prev, id],
+    const menuTree = useMemo(() => {
+        if (!menus) return [];
+
+        const nonGlobal = menus.filter(
+            (m) =>
+                m.key !== 'dashboard' &&
+                m.route !== '/dashboard' &&
+                m.route !== '/chat' &&
+                m.route !== '/docs',
         );
+
+        const parents = nonGlobal.filter((m) => !m.parent_id);
+        const childrenByParent = new Map<string, Menu[]>();
+        const parentIds = new Set(parents.map((p) => p.id));
+
+        for (const m of nonGlobal) {
+            if (m.parent_id && parentIds.has(m.parent_id)) {
+                const list = childrenByParent.get(m.parent_id) ?? [];
+                list.push(m);
+                childrenByParent.set(m.parent_id, list);
+            }
+        }
+
+        const q = menuSearchQuery.trim().toLowerCase();
+
+        return parents
+            .map((parent) => {
+                const allChildren = childrenByParent.get(parent.id) ?? [];
+                const parentMatches =
+                    !q ||
+                    parent.label.toLowerCase().includes(q) ||
+                    parent.key.toLowerCase().includes(q) ||
+                    (parent.route ?? '').toLowerCase().includes(q);
+                const visibleChildren = parentMatches
+                    ? allChildren
+                    : allChildren.filter(
+                          (c) =>
+                              c.label.toLowerCase().includes(q) ||
+                              c.key.toLowerCase().includes(q) ||
+                              (c.route ?? '').toLowerCase().includes(q),
+                      );
+
+                if (!parentMatches && visibleChildren.length === 0) {
+                    return null;
+                }
+
+                return {
+                    parent,
+                    allChildren,
+                    visibleChildren,
+                };
+            })
+            .filter((node): node is NonNullable<typeof node> => node !== null);
+    }, [menus, menuSearchQuery]);
+
+    const toggleParentMenu = (parent: Menu, children: Menu[]) => {
+        const childIds = children.map((c) => c.id);
+        setSelectedMenuIds((prev) => {
+            if (childIds.length === 0) {
+                return prev.includes(parent.id)
+                    ? prev.filter((id) => id !== parent.id)
+                    : [...prev, parent.id];
+            }
+
+            const allChildrenSelected = childIds.every((id) =>
+                prev.includes(id),
+            );
+            if (allChildrenSelected) {
+                return prev.filter(
+                    (id) => id !== parent.id && !childIds.includes(id),
+                );
+            }
+
+            const next = new Set(prev);
+            next.add(parent.id);
+            for (const id of childIds) next.add(id);
+            return Array.from(next);
+        });
+    };
+
+    const toggleChildMenu = (
+        parent: Menu,
+        childId: string,
+        siblings: Menu[],
+    ) => {
+        const siblingIds = siblings.map((c) => c.id);
+        setSelectedMenuIds((prev) => {
+            const next = new Set(prev);
+            if (next.has(childId)) {
+                next.delete(childId);
+            } else {
+                next.add(childId);
+            }
+
+            const hasAnySelectedChild = siblingIds.some((id) => next.has(id));
+            if (hasAnySelectedChild) {
+                next.add(parent.id);
+            } else {
+                next.delete(parent.id);
+            }
+
+            return Array.from(next);
+        });
     };
 
     return (
@@ -430,99 +513,250 @@ export function ManageRoleAccessDialog({
                     {/* MENUS TAB */}
                     <TabsContent
                         value="menus"
-                        className="flex min-h-0 flex-1 flex-col space-y-4 pt-4"
+                        className="flex min-h-0 flex-1 flex-col space-y-3 pt-3"
                     >
-                        <div className="flex min-h-0 flex-1 flex-col space-y-3">
-                            <label className="text-sm font-medium">
-                                {t('Select Menus')}
-                            </label>
-
-                            <Popover
-                                open={openMenus}
-                                onOpenChange={setOpenMenus}
-                            >
-                                <PopoverTrigger asChild>
-                                    <Button
-                                        variant="outline"
-                                        role="combobox"
-                                        aria-expanded={openMenus}
-                                        className="h-auto min-h-10 w-full justify-between py-2"
-                                    >
-                                        <div className="flex flex-wrap items-center gap-1">
-                                            {selectedMenuIds.length === 0 && (
-                                                <span className="text-muted-foreground font-normal">
-                                                    {t('Select menus...')}
-                                                </span>
-                                            )}
-                                            {selectedMenuIds.length > 0 &&
-                                                selectedMenuIds.length <= 3 &&
-                                                selectedMenuIds.map((id) => {
-                                                    const m = menus?.find(
-                                                        (x) => x.id === id,
-                                                    );
-                                                    return m ? (
-                                                        <Badge
-                                                            variant="secondary"
-                                                            key={id}
-                                                        >
-                                                            {m.label}
-                                                        </Badge>
-                                                    ) : null;
-                                                })}
-                                            {selectedMenuIds.length > 3 && (
-                                                <Badge variant="secondary">
-                                                    {selectedMenuIds.length}{' '}
-                                                    {t('selected')}
-                                                </Badge>
-                                            )}
-                                        </div>
-                                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                                    </Button>
-                                </PopoverTrigger>
-                                <PopoverContent
-                                    className="w-[500px] p-0"
-                                    align="start"
-                                >
-                                    <Command>
-                                        <CommandInput
-                                            placeholder={t('Search menus...')}
-                                        />
-                                        <CommandList>
-                                            <CommandEmpty>
-                                                {t('No menus found.')}
-                                            </CommandEmpty>
-                                            <CommandGroup>
-                                                {menus?.map((m) => (
-                                                    <CommandItem
-                                                        key={m.id}
-                                                        value={`${m.label} ${m.key}`}
-                                                        onSelect={() =>
-                                                            toggleMenu(m.id)
-                                                        }
-                                                    >
-                                                        <Check
-                                                            className={cn(
-                                                                'mr-2 h-4 w-4',
-                                                                selectedMenuIds.includes(
-                                                                    m.id,
-                                                                )
-                                                                    ? 'opacity-100'
-                                                                    : 'opacity-0',
-                                                            )}
-                                                        />
-                                                        {m.label}{' '}
-                                                        <span className="text-muted-foreground ml-2 text-xs">
-                                                            ({m.key})
-                                                        </span>
-                                                    </CommandItem>
-                                                ))}
-                                            </CommandGroup>
-                                        </CommandList>
-                                    </Command>
-                                </PopoverContent>
-                            </Popover>
+                        <div className="flex items-center justify-between gap-2">
+                            <div className="relative flex-1">
+                                <Search className="text-muted-foreground absolute top-2.5 left-2.5 h-4 w-4" />
+                                <Input
+                                    placeholder={t('Search menus...')}
+                                    value={menuSearchQuery}
+                                    onChange={(e) =>
+                                        setMenuSearchQuery(e.target.value)
+                                    }
+                                    className="h-9 pl-8"
+                                />
+                            </div>
+                            <Badge variant="outline" className="shrink-0">
+                                {selectedMenuIds.length} {t('selected')}
+                            </Badge>
                         </div>
-                        <div className="flex justify-end pt-2">
+
+                        <div className="bg-muted/40 border-border/80 rounded-lg border border-dashed px-3 py-2.5">
+                            <div className="mb-1.5 flex items-center justify-between gap-2">
+                                <span className="text-muted-foreground text-xs font-medium">
+                                    {t(
+                                        'Always visible for all signed-in users',
+                                    )}
+                                </span>
+                                <Badge
+                                    variant="secondary"
+                                    className="text-[10px]"
+                                >
+                                    {t('Global')}
+                                </Badge>
+                            </div>
+                            <div className="flex flex-wrap gap-1.5">
+                                <Badge variant="outline" className="text-xs">
+                                    {t('Dashboard')} (/dashboard)
+                                </Badge>
+                                <Badge variant="outline" className="text-xs">
+                                    {t('Live Chat')} (/chat)
+                                </Badge>
+                                <Badge variant="outline" className="text-xs">
+                                    {t('Documentation')} (/docs)
+                                </Badge>
+                            </div>
+                        </div>
+
+                        <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto pr-1">
+                            {menuTree.length === 0 ? (
+                                <div className="text-muted-foreground py-8 text-center text-sm">
+                                    {t('No menus found.')}
+                                </div>
+                            ) : (
+                                menuTree.map(
+                                    ({
+                                        parent,
+                                        allChildren,
+                                        visibleChildren,
+                                    }) => {
+                                        const hasChildren =
+                                            allChildren.length > 0;
+                                        const selectedChildCount =
+                                            allChildren.filter((c) =>
+                                                selectedMenuIds.includes(c.id),
+                                            ).length;
+
+                                        const parentChecked:
+                                            | boolean
+                                            | 'indeterminate' = hasChildren
+                                            ? selectedChildCount ===
+                                              allChildren.length
+                                                ? true
+                                                : selectedChildCount > 0
+                                                  ? 'indeterminate'
+                                                  : false
+                                            : selectedMenuIds.includes(
+                                                  parent.id,
+                                              );
+
+                                        const modeLabel = !hasChildren
+                                            ? selectedMenuIds.includes(
+                                                  parent.id,
+                                              )
+                                                ? t('Direct link')
+                                                : t('Hidden')
+                                            : selectedChildCount === 0
+                                              ? t('Hidden')
+                                              : selectedChildCount === 1
+                                                ? t('Auto-direct (1 child)')
+                                                : `${t('Dropdown')} (${selectedChildCount})`;
+
+                                        return (
+                                            <div
+                                                key={parent.id}
+                                                className="overflow-hidden rounded-lg border"
+                                            >
+                                                <label className="bg-muted/40 hover:bg-muted/60 flex cursor-pointer items-center justify-between gap-3 px-3.5 py-2.5 transition-colors">
+                                                    <div className="flex min-w-0 items-center gap-2.5">
+                                                        <Checkbox
+                                                            checked={
+                                                                parentChecked
+                                                            }
+                                                            onCheckedChange={() =>
+                                                                toggleParentMenu(
+                                                                    parent,
+                                                                    allChildren,
+                                                                )
+                                                            }
+                                                        />
+                                                        <div className="min-w-0">
+                                                            <div className="truncate text-sm font-semibold">
+                                                                {t(
+                                                                    parent.label,
+                                                                )}
+                                                            </div>
+                                                            <div className="text-muted-foreground truncate font-mono text-[11px]">
+                                                                {parent.route ||
+                                                                    parent.key}
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <Badge
+                                                        variant={
+                                                            selectedChildCount >=
+                                                            2
+                                                                ? 'default'
+                                                                : selectedChildCount ===
+                                                                        1 ||
+                                                                    (!hasChildren &&
+                                                                        selectedMenuIds.includes(
+                                                                            parent.id,
+                                                                        ))
+                                                                  ? 'secondary'
+                                                                  : 'outline'
+                                                        }
+                                                        className="shrink-0 text-[11px]"
+                                                    >
+                                                        {modeLabel}
+                                                    </Badge>
+                                                </label>
+
+                                                {hasChildren && (
+                                                    <div className="divide-y border-t">
+                                                        {visibleChildren.map(
+                                                            (child) => {
+                                                                const isChecked =
+                                                                    selectedMenuIds.includes(
+                                                                        child.id,
+                                                                    );
+                                                                return (
+                                                                    <label
+                                                                        key={
+                                                                            child.id
+                                                                        }
+                                                                        className="hover:bg-accent/40 flex cursor-pointer items-center justify-between gap-3 py-2 pr-3.5 pl-9 transition-colors"
+                                                                    >
+                                                                        <div className="flex min-w-0 items-center gap-2.5">
+                                                                            <Checkbox
+                                                                                checked={
+                                                                                    isChecked
+                                                                                }
+                                                                                onCheckedChange={() =>
+                                                                                    toggleChildMenu(
+                                                                                        parent,
+                                                                                        child.id,
+                                                                                        allChildren,
+                                                                                    )
+                                                                                }
+                                                                            />
+                                                                            <div className="min-w-0">
+                                                                                <div className="truncate text-sm font-medium">
+                                                                                    {t(
+                                                                                        child.label,
+                                                                                    )}
+                                                                                </div>
+                                                                                {child.route && (
+                                                                                    <div className="text-muted-foreground truncate font-mono text-[11px]">
+                                                                                        {
+                                                                                            child.route
+                                                                                        }
+                                                                                    </div>
+                                                                                )}
+                                                                            </div>
+                                                                        </div>
+                                                                        <span
+                                                                            className={cn(
+                                                                                'text-xs font-medium',
+                                                                                isChecked
+                                                                                    ? 'text-foreground'
+                                                                                    : 'text-muted-foreground',
+                                                                            )}
+                                                                        >
+                                                                            {isChecked
+                                                                                ? t(
+                                                                                      'Visible',
+                                                                                  )
+                                                                                : t(
+                                                                                      'Off',
+                                                                                  )}
+                                                                        </span>
+                                                                    </label>
+                                                                );
+                                                            },
+                                                        )}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        );
+                                    },
+                                )
+                            )}
+                        </div>
+
+                        <div className="flex items-center justify-between border-t pt-2">
+                            <div className="flex items-center gap-2">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() =>
+                                        setSelectedMenuIds(
+                                            (menus || [])
+                                                .filter(
+                                                    (m) =>
+                                                        m.key !== 'dashboard' &&
+                                                        m.route !==
+                                                            '/dashboard' &&
+                                                        m.route !== '/chat' &&
+                                                        m.route !== '/docs',
+                                                )
+                                                .map((m) => m.id),
+                                        )
+                                    }
+                                >
+                                    {t('Select all')}
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => setSelectedMenuIds([])}
+                                >
+                                    {t('Clear')}
+                                </Button>
+                            </div>
                             <Button
                                 onClick={handleSaveMenus}
                                 disabled={syncMenus.isPending}

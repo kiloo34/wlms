@@ -1088,5 +1088,16 @@
     "No trigger days configured.": "Belum ada hari pemicu yang diatur.",
     "Unsaved changes": "Perubahan belum disimpan",
     "All changes saved": "Semua perubahan tersimpan",
-    "Discard": "Batalkan"
+    "Discard": "Batalkan",
+    "Menu": "Menu",
+    "Workload": "Beban Kerja",
+    "Insights": "Wawasan & Laporan",
+    "Always visible for all signed-in users": "Selalu tampil untuk semua pengguna yang login",
+    "Direct link": "Tautan langsung",
+    "Hidden": "Tersembunyi",
+    "Auto-direct (1 child)": "Otomatis langsung (1 sub-menu)",
+    "Dropdown": "Dropdown",
+    "Visible": "Tampil",
+    "Off": "Nonaktif",
+    "Select all": "Pilih semua"
 }

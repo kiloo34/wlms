@@ -60,7 +60,7 @@ class HandleInertiaRequests extends Middleware
         if ($user) {
             $globalVer = (int) Cache::get('auth:perm:g_ver', 0);
             $userVer = (int) Cache::get("auth:perm:u_ver:{$user->id}", 0);
-            $cacheKey = "auth:perm:{$user->id}:g{$globalVer}:u{$userVer}";
+            $cacheKey = "auth:perm:v2:{$user->id}:g{$globalVer}:u{$userVer}";
 
             /** @var array{menus: array<int, array<string, mixed>>, permissions: array<int, string>, roles: array<int, string>} $authz */
             $authz = Cache::flexible($cacheKey, [300, 600], function () use ($user): array {
@@ -93,17 +93,21 @@ class HandleInertiaRequests extends Middleware
                         }
 
                         foreach ($userRole->role->menus as $menu) {
-                            // Hanya tampilkan Top-Level Menu di Sidebar Utama
-                            if ($menu->parent_id === null) {
-                                // Store by ID to ensure uniqueness across multiple roles
-                                // Map database columns to what the React frontend expects
-                                $uniqueMenus[$menu->id] = [
-                                    'title' => $menu->label,
-                                    'url' => $menu->route,
-                                    'icon_name' => $menu->icon,
-                                    'order' => $menu->sort_order ?? 0,
-                                ];
+                            if (! $menu->is_active) {
+                                continue;
                             }
+
+                            // Store by ID to ensure uniqueness across multiple roles
+                            // Kirim parent + child agar Sidebar dapat merender dropdown atau auto-promote 1 child
+                            $uniqueMenus[$menu->id] = [
+                                'id' => $menu->id,
+                                'parent_id' => $menu->parent_id,
+                                'key' => $menu->key,
+                                'title' => $menu->label,
+                                'url' => $menu->route,
+                                'icon_name' => $menu->icon,
+                                'order' => $menu->sort_order ?? 0,
+                            ];
                         }
                     }
                 }
@@ -118,14 +122,16 @@ class HandleInertiaRequests extends Middleware
                 $isSuperAdmin = Gate::allows('manage-rbac');
 
                 if ($isSuperAdmin) {
-                    // If superadmin has NO menus explicitly assigned, fallback to default full access
+                    // If superadmin has NO menus explicitly assigned, fallback to default hierarchical access
                     if (empty($menus)) {
                         $menus = [
-                            ['title' => 'Workspaces', 'url' => '/workspaces', 'icon_name' => 'workspaces'],
-                            ['title' => 'Projects', 'url' => '/projects', 'icon_name' => 'folder'],
-                            ['title' => 'Issues', 'url' => '/issues', 'icon_name' => 'issues'],
-                            ['title' => 'Users', 'url' => '/users', 'icon_name' => 'users'],
-                            ['title' => 'Settings', 'url' => '/settings', 'icon_name' => 'settings'],
+                            ['id' => 'fallback-workload', 'parent_id' => null, 'key' => 'workload', 'title' => 'Workload', 'url' => null, 'icon_name' => 'briefcase', 'order' => 20],
+                            ['id' => 'fallback-workspaces', 'parent_id' => 'fallback-workload', 'key' => 'workspaces', 'title' => 'Workspaces', 'url' => '/workspaces', 'icon_name' => 'briefcase', 'order' => 10],
+                            ['id' => 'fallback-projects', 'parent_id' => 'fallback-workload', 'key' => 'projects', 'title' => 'Projects', 'url' => '/projects', 'icon_name' => 'folder-kanban', 'order' => 20],
+                            ['id' => 'fallback-issues', 'parent_id' => 'fallback-workload', 'key' => 'issues', 'title' => 'Issues', 'url' => '/issues', 'icon_name' => 'ticket', 'order' => 30],
+                            ['id' => 'fallback-insights', 'parent_id' => null, 'key' => 'insights', 'title' => 'Insights', 'url' => null, 'icon_name' => 'pie-chart', 'order' => 30],
+                            ['id' => 'fallback-reports', 'parent_id' => 'fallback-insights', 'key' => 'reports.projects', 'title' => 'Project Report', 'url' => '/reports/projects', 'icon_name' => 'pie-chart', 'order' => 10],
+                            ['id' => 'fallback-dashboards', 'parent_id' => 'fallback-insights', 'key' => 'dashboards', 'title' => 'Dashboard Catalog', 'url' => '/dashboards', 'icon_name' => 'gauge', 'order' => 20],
                         ];
                     }
                     // '*' artinya memiliki semua hak akses
