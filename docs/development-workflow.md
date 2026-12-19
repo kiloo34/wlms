@@ -21,8 +21,8 @@ Standar operasional pengembangan fitur, pengendalian branch, verifikasi kualitas
 4. PR ke dev      : buka PR feat/* → dev (CI lulus + 1 approval → merge)
 5. CI di dev      : GitHub Actions uji static-analysis + Pest (PostgreSQL)
 6. Auto-PR ke qa  : GitHub Actions otomatis buat PR "promote dev to qa"
-7. Merge & UAT qa : Developer merge PR ke qa → tim QA/Reviewer uji UAT
-8. Merge ke main  : Reviewer merge manual PR qa → main (3 check + approval)
+7. Merge & CI qa  : Developer merge PR ke qa → CI lulus → auto-PR qa → main
+8. UAT & Merge    : Tim UAT di qa → Reviewer approve & merge manual PR qa → main
 9. Tag & Release  : Reviewer buat tag vX.Y.Z di main + GitHub Release Notes
 10. Deploy & Cek  : Laravel Cloud deploy main + set NIGHTWATCH_DEPLOY=vX.Y.Z
 ```
