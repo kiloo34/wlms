@@ -45,7 +45,7 @@ Daftar technical debt yang sengaja ditunda agar dikerjakan pada branch & PR terp
 - **Branch usulan:** `chore/frontend-lint-warnings`
 - **Trigger:** Sebelum mengaktifkan `denyWarnings: true` di `vite.config.ts` (mayoritas `no-unused-vars`, `no-redundant-type-constituents`, `unbound-method` pada file TSX lama).
 
-## TD-09: Error Tracking Produksi (Sentry / Laravel Nightwatch) (Opsional / Prasyarat TD-05)
+## TD-09: Error Tracking Produksi (Sentry / Laravel Nightwatch) (Selesai - Nightwatch dikonfigurasi, token diisi saat deploy)
 
 - **Branch usulan:** `chore/error-tracking`
 - **Trigger:** Sebelum go-live penuh agar error runtime dan slow request `/dashboard` terukur.

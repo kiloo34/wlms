@@ -49,7 +49,6 @@ it('allows authorized superadmin to create dynamic status for kanban list', func
     $role = RoleModel::create([
         'id' => (string) Str::uuid(),
         'name' => 'Superadmin',
-        'display_name' => 'Superadmin',
     ]);
     UserRoleModel::create([
         'user_id' => $user->id,
@@ -75,7 +74,6 @@ it('returns description and dates in get projects api for overview views', funct
     $role = RoleModel::create([
         'id' => (string) Str::uuid(),
         'name' => 'Superadmin',
-        'display_name' => 'Superadmin',
     ]);
     UserRoleModel::create([
         'user_id' => $user->id,
@@ -116,7 +114,6 @@ it('bulk assigns multiple issues atomically via single endpoint', function () {
     $role = RoleModel::create([
         'id' => (string) Str::uuid(),
         'name' => 'Superadmin',
-        'display_name' => 'Superadmin',
     ]);
     UserRoleModel::create([
         'user_id' => $admin->id,
@@ -265,7 +262,6 @@ it('saves assignee_id on issue creation when provided and enforces context-aware
     $role = RoleModel::create([
         'id' => (string) Str::uuid(),
         'name' => 'Superadmin',
-        'display_name' => 'Superadmin',
     ]);
     UserRoleModel::create([
         'user_id' => $creator->id,
@@ -353,7 +349,6 @@ it('allows user with Superadmin role and non-default email to pass WorkspacePoli
     $role = RoleModel::create([
         'id' => (string) Str::uuid(),
         'name' => 'Superadmin',
-        'display_name' => 'Superadmin',
     ]);
     UserRoleModel::create([
         'user_id' => $superadmin->id,

@@ -6,21 +6,21 @@ Rencana adopsi fitur Laravel 13, Inertia v3, dan ekosistem first-party yang belu
 
 ## Gelombang 1 — Quick Wins (Prioritas Tinggi, 0 Dependency Baru)
 
-### LP-01: Aktifkan Laravel Nightwatch
+### LP-01: Aktifkan Laravel Nightwatch (Selesai)
 
 - **Status / Lokasi:** Paket `laravel/nightwatch` sudah terpasang di [`composer.json`](../composer.json#L17), belum terkonfigurasi di `.env.example` dan environment produksi.
 - **Cakupan:** Lengkapi variabel konfigurasi Nightwatch di `.env.example` serta environment server (prasyarat langsung untuk `TD-05` dan `TD-09`).
 - **Branch usulan:** `chore/nightwatch-setup`
 - **Trigger:** Sebelum go-live penuh agar slow query, exception runtime, dan performa queue terukur.
 
-### LP-02: `Context` Facade untuk Tracing Log & Queue
+### LP-02: `Context` Facade untuk Tracing Log & Queue (Selesai)
 
 - **Lokasi target:** Middleware HTTP (misalnya setelah autentikasi/resolusi workspace) dan job antrean.
 - **Cakupan:** Sisipkan `Context::add(['request_id', 'user_id', 'workspace_id'])` secara otomatis agar seluruh log aplikasi dan queued job membawa jejak konteks yang konsisten.
 - **Branch usulan:** `feat/request-context-tracing`
 - **Trigger:** Dibutuhkan untuk korelasi investigasi audit log dan error per request lintas HTTP & worker.
 
-### LP-03: `Model::shouldBeStrict()` Penuh di Non-Prod
+### LP-03: `Model::shouldBeStrict()` Penuh di Non-Prod (Selesai)
 
 - **Lokasi target:** [`AppServiceProvider.php:L36`](../app/Providers/AppServiceProvider.php#L36)
 - **Cakupan:** Tingkatkan `Model::preventLazyLoading(! app()->isProduction())` menjadi `Model::shouldBeStrict(! app()->isProduction())` (mengaktifkan `preventSilentlyDiscardingAttributes()` dan `preventAccessingMissingAttributes()`), lalu verifikasi seluruh test suite.

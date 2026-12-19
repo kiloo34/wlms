@@ -38,3 +38,19 @@ Checklist operasional sebelum dan sesudah deploy WLMS ke **Laravel Cloud**.
 - Cek `/up` mengembalikan HTTP `200`.
 - Tes upload import CSV di `/admin/import-workload` dan pastikan status berpindah `PENDING` → `PROCESSING` → `COMPLETED`.
 - Cek log warning query lambat (`Slow query detected`, ambang 500ms) di Laravel Cloud Logs.
+
+## Observability (Laravel Nightwatch)
+
+Aktifkan **Laravel Nightwatch** di environment produksi Laravel Cloud untuk memantau request, query, queue job, exception, dan scheduled task secara terpusat:
+
+```env
+NIGHTWATCH_ENABLED=true
+NIGHTWATCH_TOKEN=<token-dari-dashboard-nightwatch>
+NIGHTWATCH_REQUEST_SAMPLE_RATE=1.0
+NIGHTWATCH_COMMAND_SAMPLE_RATE=1.0
+NIGHTWATCH_EXCEPTION_SAMPLE_RATE=1.0
+NIGHTWATCH_SCHEDULED_TASK_SAMPLE_RATE=1.0
+```
+
+- **Sample rate produksi**: Gunakan `NIGHTWATCH_EXCEPTION_SAMPLE_RATE=1.0` agar seluruh exception terekam. Nilai `NIGHTWATCH_REQUEST_SAMPLE_RATE` dapat dimulai dari `1.0` dan diturunkan (mis. `0.2`–`0.5`) bila trafik meningkat untuk mengendalikan kuota event.
+- **Verifikasi pasca-deploy**: Setelah deploy selesai, buka dashboard Nightwatch, pastikan status ingest aktif, lalu uji satu request HTTP dan periksa apakah trace request serta context (`request_id`, `user_id`, `workspace_id`, `project_id`) muncul pada event terbaru.

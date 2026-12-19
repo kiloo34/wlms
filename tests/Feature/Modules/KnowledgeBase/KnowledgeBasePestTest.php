@@ -15,15 +15,12 @@ beforeEach(function () {
     $this->adminRole = RoleModel::firstOrCreate(['name' => 'Superadmin'], ['id' => Str::uuid(), 'scope' => 'GLOBAL']);
 
     $this->category = DocCategoryModel::create([
-        'id' => Str::uuid()->toString(),
         'name' => 'General',
         'slug' => 'general',
-        'description' => 'General docs',
         'order' => 1,
     ]);
 
     $this->page = DocPageModel::create([
-        'id' => Str::uuid()->toString(),
         'category_id' => $this->category->id,
         'title' => 'First Doc',
         'slug' => 'first-doc',
@@ -155,14 +152,12 @@ test('admin can delete doc category and its pages are safely reassigned to fallb
     UserRoleModel::create(['id' => Str::uuid(), 'user_id' => $this->user->id, 'role_id' => $this->adminRole->id]);
 
     $newCategory = DocCategoryModel::create([
-        'id' => Str::uuid()->toString(),
         'name' => 'Kategori Sementara',
         'slug' => 'kategori-sementara',
         'order' => 5,
     ]);
 
     $page = DocPageModel::create([
-        'id' => Str::uuid()->toString(),
         'category_id' => $newCategory->id,
         'title' => 'Page in Temporary Category',
         'slug' => 'temp-page',

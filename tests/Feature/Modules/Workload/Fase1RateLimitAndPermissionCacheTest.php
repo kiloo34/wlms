@@ -60,7 +60,7 @@ test('revoking a role immediately invalidates cached permissions in HandleInerti
 
     $targetUser = UserModel::factory()->create();
     $role = RoleModel::create(['id' => (string) Str::uuid(), 'name' => 'Viewer', 'scope' => 'GLOBAL']);
-    $perm = PermissionModel::create(['id' => (string) Str::uuid(), 'name' => 'issues:view', 'module' => 'workload']);
+    $perm = PermissionModel::create(['name' => 'issues:view']);
     DB::table('role_permissions')->insert(['role_id' => $role->id, 'permission_id' => $perm->id]);
     UserRoleModel::create([
         'id' => (string) Str::uuid(),
@@ -104,7 +104,7 @@ test('deleting a role immediately invalidates cached permissions for users who h
 
     $targetUser = UserModel::factory()->create();
     $role = RoleModel::create(['id' => (string) Str::uuid(), 'name' => 'TempRole', 'scope' => 'GLOBAL']);
-    $perm = PermissionModel::create(['id' => (string) Str::uuid(), 'name' => 'projects:view', 'module' => 'workload']);
+    $perm = PermissionModel::create(['name' => 'projects:view']);
     DB::table('role_permissions')->insert(['role_id' => $role->id, 'permission_id' => $perm->id]);
     UserRoleModel::create([
         'id' => (string) Str::uuid(),

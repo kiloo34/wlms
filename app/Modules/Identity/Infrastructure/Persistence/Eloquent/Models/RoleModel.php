@@ -24,6 +24,7 @@ class RoleModel extends Model
     protected $table = 'roles';
 
     protected $fillable = [
+        'id',
         'name',
         'description',
         'scope',

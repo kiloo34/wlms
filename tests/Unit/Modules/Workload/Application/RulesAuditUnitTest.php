@@ -76,7 +76,7 @@ test('R-02 Unit: GetWorkspacesByGroupQuery and WorkloadAccessChecker reject ARCH
     $staff = UserModel::factory()->create(['org_unit_id' => $unitId]);
 
     $devRole = RoleModel::create(['id' => (string) Str::uuid(), 'name' => 'Staff Viewer', 'scope' => 'GLOBAL']);
-    $viewPerm = PermissionModel::firstOrCreate(['name' => 'workspaces:view'], ['module' => 'workspaces']);
+    $viewPerm = PermissionModel::firstOrCreate(['name' => 'workspaces:view']);
     DB::table('role_permissions')->insert(['role_id' => $devRole->id, 'permission_id' => $viewPerm->id]);
     DB::table('user_roles')->insert([
         'id' => (string) Str::uuid(),
@@ -222,7 +222,7 @@ test('R-04 & R-05 Unit: CreateProjectUseCase persists leadId and WorkloadAccessC
     ]);
 
     foreach (['projects:create', 'projects:edit', 'projects:view'] as $permName) {
-        $perm = PermissionModel::firstOrCreate(['name' => $permName], ['module' => 'projects']);
+        $perm = PermissionModel::firstOrCreate(['name' => $permName]);
         DB::table('role_permissions')->insert([
             'role_id' => $roleCreatorEditor->id,
             'permission_id' => $perm->id,
@@ -358,7 +358,7 @@ test('R-06, R-08, R-09, R-10 Unit: TransitionIssueHttpRequest, CreateIssueHttpRe
 
     $globalRole = RoleModel::create(['id' => (string) Str::uuid(), 'name' => 'Global Dev', 'scope' => 'GLOBAL']);
     foreach (['issues:create', 'issues:edit', 'sprints:manage'] as $permName) {
-        $perm = PermissionModel::firstOrCreate(['name' => $permName], ['module' => explode(':', $permName)[0]]);
+        $perm = PermissionModel::firstOrCreate(['name' => $permName]);
         DB::table('role_permissions')->insert(['role_id' => $globalRole->id, 'permission_id' => $perm->id]);
     }
     DB::table('user_roles')->insert([
