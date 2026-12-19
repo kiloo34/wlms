@@ -120,6 +120,7 @@ final class AttachmentController extends Controller
             abort(404, 'Physical attachment file missing.');
         }
 
+        // shortcut: issue attachments still use hardcoded 'local' disk; enable temporaryUrl offload when migrating attachments to S3/R2
         return Storage::disk('local')->download($attachment->file_path, $attachment->filename);
     }
 

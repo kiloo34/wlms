@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Identity\Infrastructure\Persistence\Eloquent\Models\UserAccessLogModel;
 use Illuminate\Support\Facades\Schedule;
 
 // Scheduled tasks are registered here.
@@ -13,4 +14,4 @@ Schedule::command('imports:fail-stale --minutes=30')->everyTenMinutes()->without
 
 // Pembersihan rutin failed jobs (7 hari) & retensi user_access_logs (1 tahun).
 Schedule::command('queue:prune-failed --hours=168')->daily();
-Schedule::command('access-logs:prune --days=365')->daily();
+Schedule::command('model:prune', ['--model' => [UserAccessLogModel::class]])->daily();

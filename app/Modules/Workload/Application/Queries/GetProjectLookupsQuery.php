@@ -127,19 +127,38 @@ final class GetProjectLookupsQuery
      */
     private static function rememberArray(string $key, \Closure $loader): array
     {
-        $cached = Cache::get($key);
-        if (is_array($cached)) {
-            return array_values($cached);
-        }
+        /** @var mixed $value */
+        $value = Cache::flexible($key, [1800, 3600], $loader);
 
-        if ($cached !== null) {
+        if (! self::isValidPlainArray($value)) {
             Cache::forget($key);
+            Cache::forget('illuminate:cache:flexible:created:'.$key);
+
+            $fresh = $loader();
+            Cache::flexible($key, [1800, 3600], static fn (): array => $fresh);
+
+            return $fresh;
         }
 
-        $fresh = $loader();
-        Cache::put($key, $fresh, 3600);
+        /** @var list<array<string, mixed>> $normalized */
+        $normalized = array_values($value);
 
-        return $fresh;
+        return $normalized;
+    }
+
+    private static function isValidPlainArray(mixed $value): bool
+    {
+        if (! is_array($value)) {
+            return false;
+        }
+
+        foreach ($value as $item) {
+            if (! is_array($item)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

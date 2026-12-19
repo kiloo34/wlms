@@ -6,7 +6,6 @@ namespace App\Modules\DashboardCatalog\Application\UseCases;
 
 use App\Modules\DashboardCatalog\Infrastructure\Persistence\Eloquent\Models\TableauDashboardModel;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Str;
 
 /**
  * Use case CRUD Katalog Dashboard Tableau.
@@ -96,10 +95,7 @@ class TableauDashboardService
             $attributes['number'] = $this->nextNumber();
         }
 
-        return TableauDashboardModel::create([
-            'id' => (string) Str::uuid(),
-            ...$attributes,
-        ]);
+        return TableauDashboardModel::create($attributes);
     }
 
     /**

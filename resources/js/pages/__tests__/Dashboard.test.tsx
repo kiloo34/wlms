@@ -1,9 +1,11 @@
 import { render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import Dashboard from '../dashboard';
 
 vi.mock('@inertiajs/react', () => ({
+    Deferred: ({ children }: { children: ReactNode }) => <>{children}</>,
     Head: () => null,
     router: { visit: vi.fn() },
     usePage: () => ({

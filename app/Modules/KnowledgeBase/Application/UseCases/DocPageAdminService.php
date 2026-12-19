@@ -39,7 +39,6 @@ class DocPageAdminService
         }
 
         return DocCategoryModel::create([
-            'id' => (string) Str::uuid(),
             'name' => $name,
             'slug' => $slug,
             'order' => (int) (DocCategoryModel::max('order') ?? 0) + 1,
@@ -114,7 +113,6 @@ class DocPageAdminService
         $slug = $this->generateUniqueSlug($data['title'], $data['slug'] ?? null);
 
         return DocPageModel::create([
-            'id' => (string) Str::uuid(),
             'category_id' => $categoryId,
             'title' => $data['title'],
             'slug' => $slug,
