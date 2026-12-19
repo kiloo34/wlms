@@ -99,8 +99,9 @@ export function WorkflowList({
                                     size="icon"
                                     onClick={(e) => {
                                         e.stopPropagation();
-                                        onDeleteWorkflow &&
+                                        if (onDeleteWorkflow) {
                                             onDeleteWorkflow(workflow);
+                                        }
                                     }}
                                     title={t('Delete Workflow')}
                                 >

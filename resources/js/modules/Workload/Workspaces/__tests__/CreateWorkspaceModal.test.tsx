@@ -3,13 +3,14 @@ import { describe, it, expect, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import { CreateWorkspaceModal } from '../components/CreateWorkspaceModal';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import axios from '@/lib/axios';
+
+const postMock = vi.hoisted(() => vi.fn());
 
 // Mock axios
 vi.mock('@/lib/axios', () => {
     return {
         default: {
-            post: vi.fn(),
+            post: postMock,
         },
     };
 });
@@ -33,7 +34,7 @@ describe('CreateWorkspaceModal Behavioral Test', () => {
     };
 
     it('opens modal, types name, and submits successfully', async () => {
-        (axios.post as any).mockResolvedValueOnce({
+        postMock.mockResolvedValueOnce({
             data: { data: { id: 'uuid', name: 'Alpha', status: 'ACTIVE' } },
         });
 
@@ -56,7 +57,7 @@ describe('CreateWorkspaceModal Behavioral Test', () => {
 
         // 4. Expect axios.post to be called with correct payload
         await waitFor(() => {
-            expect(axios.post).toHaveBeenCalledWith('/api/workspaces', {
+            expect(postMock).toHaveBeenCalledWith('/api/workspaces', {
                 name: 'Alpha',
             });
         });

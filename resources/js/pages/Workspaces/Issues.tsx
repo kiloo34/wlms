@@ -87,7 +87,7 @@ export default function WorkspaceIssues() {
                 queryKey: ['workspaces', workspace_id, 'issues'],
             });
             setIsCreateOpen(false);
-        } catch (error) {
+        } catch {
             toast.error(t('Failed to create issue'));
         } finally {
             setIsCreating(false);

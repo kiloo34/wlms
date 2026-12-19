@@ -11,7 +11,6 @@ import { Combobox } from '@/components/ui/combobox';
 import { Sprint } from '@/types/sprint';
 import { Issue } from '@/types/issue';
 import { Trophy } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import { useTranslate } from '@/hooks/useTranslate';
 import { useIconSize } from '@/hooks/use-appearance';
 

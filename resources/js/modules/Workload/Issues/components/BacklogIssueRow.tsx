@@ -106,7 +106,6 @@ const StatusDropdown = ({
     lookups?: LookupData;
     updateIssue: any;
 }) => {
-    const { t } = useTranslate();
     const { iconSize } = useIconSize();
     const statusName =
         lookups?.statuses?.find(

@@ -62,7 +62,6 @@ import { toast } from 'sonner';
 import { useTranslate } from '@/hooks/useTranslate';
 import { usePermission } from '@/hooks/usePermission';
 import { useIconSize, IconSize } from '@/hooks/use-appearance';
-import { cn } from '@/lib/utils';
 import { Project } from '@/modules/Workload/Projects/types';
 import { Issue } from '@/types/issue';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -124,8 +123,7 @@ export const WorkspaceTasksTable: React.FC<WorkspaceTasksTableProps> = ({
 
     // Bulk Update State
     const [selectedIssueIds, setSelectedIssueIds] = useState<string[]>([]);
-    const { mutateAsync: bulkUpdateIssues, isPending: isBulkUpdating } =
-        useBulkUpdateIssues();
+    const { mutateAsync: bulkUpdateIssues } = useBulkUpdateIssues();
 
     // Export State & Handler
     const [isExporting, setIsExporting] = useState(false);
@@ -914,7 +912,7 @@ export const WorkspaceTasksTable: React.FC<WorkspaceTasksTableProps> = ({
                                 });
                                 toast.success(t('Tasks updated successfully'));
                                 setSelectedIssueIds([]);
-                            } catch (e) {
+                            } catch {
                                 toast.error(t('Failed to update tasks'));
                             }
                         }}
@@ -943,7 +941,7 @@ export const WorkspaceTasksTable: React.FC<WorkspaceTasksTableProps> = ({
                                 });
                                 toast.success(t('Tasks assigned successfully'));
                                 setSelectedIssueIds([]);
-                            } catch (e) {
+                            } catch {
                                 toast.error(t('Failed to assign tasks'));
                             }
                         }}

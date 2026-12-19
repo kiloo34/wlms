@@ -7,7 +7,7 @@ import {
 } from '../hooks/useIssues';
 import { IssueList } from './IssueList';
 import { KanbanBoard } from './KanbanBoard';
-import { IssueFormDialog, SelectOption } from './IssueFormDialog';
+import { IssueFormDialog } from './IssueFormDialog';
 import { LogWorkDialog, LogWorkPayload } from './LogWorkDialog';
 import { BoardFilterBar, BoardFilterState } from './BoardFilterBar';
 import { Issue } from '@/types/issue';
@@ -233,9 +233,7 @@ export const IssuesManager: React.FC<IssuesManagerProps> = ({
     };
 
     const handleDelete = async (id: string) => {
-        if (true) {
-            await deleteIssue(id);
-        }
+        await deleteIssue(id);
     };
 
     const handleTransition = async (issueId: string, toStatusId: string) => {

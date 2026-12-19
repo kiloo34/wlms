@@ -27,7 +27,6 @@ export function WorkflowFormDialog({
     open,
     onOpenChange,
     onSubmit,
-    statuses,
     isLoading,
 }: WorkflowFormDialogProps) {
     const { t } = useTranslate();

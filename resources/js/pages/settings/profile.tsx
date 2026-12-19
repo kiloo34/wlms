@@ -26,7 +26,6 @@ import {
     Building2,
     Network,
     Fingerprint,
-    Activity,
     ChevronRight,
     Crown,
 } from 'lucide-react';

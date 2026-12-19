@@ -5,7 +5,7 @@ import { SharedData } from '@/types';
 import { SelectOption } from './IssueFormDialog';
 import { IssueFlags } from './IssueFlags';
 import { Badge } from '@/components/ui/badge';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { PriorityBadge } from '@/components/PriorityBadge';
 import {
     DndContext,
@@ -347,7 +347,6 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
     onLogWork,
     lookups,
 }) => {
-    const { t } = useTranslate();
     const [activeIssue, setActiveIssue] = React.useState<Issue | null>(null);
 
     const columns = useMemo(() => {
@@ -420,7 +419,10 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
         if (isOverColumn) {
             targetStatusId = overId as string;
         } else if (isOverIssue) {
-            targetStatusId = (over.data.current?.issue as Issue).status_id;
+            const overIssue = over.data.current?.issue as Issue | undefined;
+            if (overIssue) {
+                targetStatusId = overIssue.status_id;
+            }
         }
 
         if (targetStatusId && targetStatusId !== activeIssueData.status_id) {

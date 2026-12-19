@@ -43,7 +43,7 @@ import { Combobox } from '@/components/ui/combobox';
 import { PriorityBadge } from '@/components/PriorityBadge';
 import { Progress } from '@/components/ui/progress';
 import { useTranslate } from '@/hooks/useTranslate';
-import { useIconSize, IconSize } from '@/hooks/use-appearance';
+import { useIconSize } from '@/hooks/use-appearance';
 
 const getProjectAvatarColor = (name: string) => {
     const colors = [
