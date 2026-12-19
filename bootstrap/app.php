@@ -1,5 +1,6 @@
 <?php
 
+use App\Shared\Presentation\Http\Middleware\AttachRequestContext;
 use App\Shared\Presentation\Http\Middleware\HandleAppearance;
 use App\Shared\Presentation\Http\Middleware\HandleInertiaRequests;
 use App\Shared\Presentation\Http\Middleware\RecordUserAccessLog;
@@ -43,6 +44,7 @@ return Application::configure(basePath: dirname(__DIR__))
             SetLocale::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
+            AttachRequestContext::class,
             RecordUserAccessLog::class,
         ]);
 
@@ -56,6 +58,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->api(append: [
             'throttle:api',
+            AttachRequestContext::class,
             RecordUserAccessLog::class,
         ]);
     })

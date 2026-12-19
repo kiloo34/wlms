@@ -17,7 +17,6 @@ beforeEach(function () {
     UserRoleModel::create(['id' => Str::uuid(), 'user_id' => $this->superadmin->id, 'role_id' => $superadminRole->id]);
 
     $this->dashboard = TableauDashboardModel::create([
-        'id' => Str::uuid()->toString(),
         'number' => 1,
         'name' => 'Dash DPK Kantor Fungsional',
         'definition' => 'Rincian posisi DPK per kantor fungsional (KF).',
@@ -37,7 +36,7 @@ function userWithDashboardPermission(string ...$permissions): UserModel
     $role = RoleModel::create(['id' => Str::uuid(), 'name' => 'Catalog '.Str::random(6), 'scope' => 'GLOBAL']);
 
     foreach ($permissions as $permissionName) {
-        $permission = PermissionModel::firstOrCreate(['name' => $permissionName], ['id' => Str::uuid()]);
+        $permission = PermissionModel::firstOrCreate(['name' => $permissionName]);
         $role->permissions()->attach($permission->id);
     }
 
@@ -216,7 +215,7 @@ test('catalog seeder loads the 159 dashboards from the sheet and is idempotent',
 test('permission from a project-scoped role assignment also grants catalog access', function () {
     $user = UserModel::factory()->create();
     $role = RoleModel::create(['id' => Str::uuid(), 'name' => 'Dev '.Str::random(6), 'scope' => 'PROJECT']);
-    $permission = PermissionModel::firstOrCreate(['name' => 'dashboards:edit'], ['id' => Str::uuid()]);
+    $permission = PermissionModel::firstOrCreate(['name' => 'dashboards:edit']);
     $role->permissions()->attach($permission->id);
     UserRoleModel::create([
         'id' => Str::uuid(),

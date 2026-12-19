@@ -63,7 +63,7 @@ class HandleInertiaRequests extends Middleware
             $cacheKey = "auth:perm:{$user->id}:g{$globalVer}:u{$userVer}";
 
             /** @var array{menus: array<int, array<string, mixed>>, permissions: array<int, string>, roles: array<int, string>} $authz */
-            $authz = Cache::remember($cacheKey, 600, function () use ($user): array {
+            $authz = Cache::flexible($cacheKey, [300, 600], function () use ($user): array {
                 $user->loadMissing(['userRoles.role.permissions', 'userRoles.role.menus']);
 
                 $uniqueMenus = [];

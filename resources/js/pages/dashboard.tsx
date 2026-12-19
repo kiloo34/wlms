@@ -1,4 +1,4 @@
-import { Head, router, usePage } from '@inertiajs/react';
+import { Deferred, Head, router, usePage } from '@inertiajs/react';
 import { useState, useMemo } from 'react';
 import {
     Card,
@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useTranslate } from '@/hooks/useTranslate';
 import {
     FolderKanban,
@@ -337,69 +338,95 @@ export default function Dashboard() {
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="flex-1 p-0">
-                            {recentActivities.length === 0 ? (
-                                <div className="text-muted-foreground flex flex-col items-center justify-center px-4 py-12 text-center text-sm">
-                                    <Activity className="text-muted-foreground/50 mb-2 h-8 w-8" />
-                                    <p>
-                                        {t('No recent activity recorded yet.')}
-                                    </p>
-                                </div>
-                            ) : (
-                                <div className="divide-y">
-                                    {recentActivities.map((act) => (
-                                        <div
-                                            key={act.id}
-                                            onClick={() =>
-                                                router.visit(
-                                                    `/projects/${act.project_id}`,
-                                                )
-                                            }
-                                            className="hover:bg-muted/40 cursor-pointer space-y-1 p-4 transition-colors"
-                                        >
-                                            <div className="flex items-center justify-between gap-2 text-xs">
-                                                <span className="text-foreground font-semibold">
-                                                    {act.actor_name ||
-                                                        t('System')}
-                                                </span>
-                                                <span className="text-muted-foreground">
-                                                    {new Date(
-                                                        act.created_at,
-                                                    ).toLocaleDateString()}
-                                                </span>
+                            <Deferred
+                                data="recent_activities"
+                                fallback={
+                                    <div className="divide-y">
+                                        {Array.from({ length: 4 }).map(
+                                            (_, index) => (
+                                                <div
+                                                    key={index}
+                                                    className="space-y-2 p-4"
+                                                >
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <Skeleton className="h-3.5 w-24" />
+                                                        <Skeleton className="h-3 w-16" />
+                                                    </div>
+                                                    <Skeleton className="h-3 w-40" />
+                                                    <Skeleton className="h-3.5 w-3/4" />
+                                                </div>
+                                            ),
+                                        )}
+                                    </div>
+                                }
+                            >
+                                {recentActivities.length === 0 ? (
+                                    <div className="text-muted-foreground flex flex-col items-center justify-center px-4 py-12 text-center text-sm">
+                                        <Activity className="text-muted-foreground/50 mb-2 h-8 w-8" />
+                                        <p>
+                                            {t(
+                                                'No recent activity recorded yet.',
+                                            )}
+                                        </p>
+                                    </div>
+                                ) : (
+                                    <div className="divide-y">
+                                        {recentActivities.map((act) => (
+                                            <div
+                                                key={act.id}
+                                                onClick={() =>
+                                                    router.visit(
+                                                        `/projects/${act.project_id}`,
+                                                    )
+                                                }
+                                                className="hover:bg-muted/40 cursor-pointer space-y-1 p-4 transition-colors"
+                                            >
+                                                <div className="flex items-center justify-between gap-2 text-xs">
+                                                    <span className="text-foreground font-semibold">
+                                                        {act.actor_name ||
+                                                            t('System')}
+                                                    </span>
+                                                    <span className="text-muted-foreground">
+                                                        {new Date(
+                                                            act.created_at,
+                                                        ).toLocaleDateString()}
+                                                    </span>
+                                                </div>
+                                                <p className="text-muted-foreground text-xs">
+                                                    <span>
+                                                        {ACTIVITY_FIELD_LABELS[
+                                                            act.action_type
+                                                        ]
+                                                            ? t(
+                                                                  ACTIVITY_FIELD_LABELS[
+                                                                      act
+                                                                          .action_type
+                                                                  ],
+                                                              )
+                                                            : act.action_type.replace(
+                                                                  /_/g,
+                                                                  ' ',
+                                                              )}
+                                                    </span>
+                                                    {act.old_label &&
+                                                    act.new_label
+                                                        ? `: ${act.old_label} → ${act.new_label}`
+                                                        : act.new_label
+                                                          ? ` → ${act.new_label}`
+                                                          : ''}
+                                                </p>
+                                                <div className="text-foreground truncate text-xs font-medium">
+                                                    <span className="text-primary mr-1.5 font-mono">
+                                                        {act.project_key}-
+                                                        {act.issue_number}
+                                                    </span>
+                                                    {act.issue_title}
+                                                </div>
                                             </div>
-                                            <p className="text-muted-foreground text-xs">
-                                                <span>
-                                                    {ACTIVITY_FIELD_LABELS[
-                                                        act.action_type
-                                                    ]
-                                                        ? t(
-                                                              ACTIVITY_FIELD_LABELS[
-                                                                  act
-                                                                      .action_type
-                                                              ],
-                                                          )
-                                                        : act.action_type.replace(
-                                                              /_/g,
-                                                              ' ',
-                                                          )}
-                                                </span>
-                                                {act.old_label && act.new_label
-                                                    ? `: ${act.old_label} → ${act.new_label}`
-                                                    : act.new_label
-                                                      ? ` → ${act.new_label}`
-                                                      : ''}
-                                            </p>
-                                            <div className="text-foreground truncate text-xs font-medium">
-                                                <span className="text-primary mr-1.5 font-mono">
-                                                    {act.project_key}-
-                                                    {act.issue_number}
-                                                </span>
-                                                {act.issue_title}
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
+                                        ))}
+                                    </div>
+                                )}
+                            </Deferred>
                         </CardContent>
                     </Card>
                 </div>

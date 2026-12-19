@@ -42,7 +42,7 @@ beforeEach(function () {
         'name' => 'Sprint 1',
         'start_date' => now(),
         'end_date' => now()->addDays(14),
-        'status' => 'PLANNED',
+        'state' => 'PLANNED',
     ]);
 
     $typeId = Str::uuid()->toString();

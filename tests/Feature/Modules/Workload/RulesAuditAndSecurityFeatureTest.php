@@ -177,7 +177,7 @@ test('R-01 & R-02: same-unit staff without manage role cannot manage workspace, 
 
     $viewerRole = RoleModel::create(['id' => (string) Str::uuid(), 'name' => 'Data Scientist Viewer', 'scope' => 'GLOBAL']);
     foreach (['workspaces:view', 'projects:view', 'issues:view'] as $pName) {
-        $perm = PermissionModel::firstOrCreate(['name' => $pName], ['module' => explode(':', $pName)[0]]);
+        $perm = PermissionModel::firstOrCreate(['name' => $pName]);
         DB::table('role_permissions')->insert(['role_id' => $viewerRole->id, 'permission_id' => $perm->id]);
     }
     DB::table('user_roles')->insert([
@@ -251,7 +251,7 @@ test('R-03: Division Head can create workspace for descendant Sub-Division, sibl
 
     $wsCreatorRole = RoleModel::create(['id' => (string) Str::uuid(), 'name' => 'Workspace Creator', 'scope' => 'GLOBAL']);
     foreach (['workspaces:create', 'workspaces:view'] as $pName) {
-        $perm = PermissionModel::firstOrCreate(['name' => $pName], ['module' => 'workspaces']);
+        $perm = PermissionModel::firstOrCreate(['name' => $pName]);
         DB::table('role_permissions')->insert(['role_id' => $wsCreatorRole->id, 'permission_id' => $perm->id]);
     }
 
@@ -318,7 +318,7 @@ test('R-04 & R-05: User A with projects:create + projects:edit + projects:view c
         'scope' => 'WORKSPACE',
     ]);
     foreach (['projects:create', 'projects:edit', 'projects:view'] as $permName) {
-        $perm = PermissionModel::firstOrCreate(['name' => $permName], ['module' => 'projects']);
+        $perm = PermissionModel::firstOrCreate(['name' => $permName]);
         DB::table('role_permissions')->insert([
             'role_id' => $customProjectRole->id,
             'permission_id' => $perm->id,
@@ -399,7 +399,7 @@ test('R-06, R-07, R-08, R-09, R-11: Anti-IDOR across workspaces for Issue CRUD, 
     // Give miiVendorB global permissions for issues and sprints, but only member of wsB (NOT wsA)
     $vendorRole = RoleModel::create(['id' => (string) Str::uuid(), 'name' => 'MII Full Contributor', 'scope' => 'GLOBAL']);
     foreach (['issues:create', 'issues:edit', 'issues:delete', 'issues:assign', 'issues:transition', 'sprints:manage'] as $pName) {
-        $perm = PermissionModel::firstOrCreate(['name' => $pName], ['module' => explode(':', $pName)[0]]);
+        $perm = PermissionModel::firstOrCreate(['name' => $pName]);
         DB::table('role_permissions')->insert(['role_id' => $vendorRole->id, 'permission_id' => $perm->id]);
     }
     DB::table('user_roles')->insert([
@@ -550,10 +550,9 @@ test('R-12: Duplicate role assignment in same context returns 422 ValidationExce
     $wsOwnerRole = RoleModel::create([
         'id' => (string) Str::uuid(),
         'name' => 'Workspace Owner',
-        'display_name' => 'Workspace Owner',
         'scope' => 'WORKSPACE',
     ]);
-    $wsManagePerm = PermissionModel::firstOrCreate(['name' => 'workspaces:manage'], ['module' => 'workspaces']);
+    $wsManagePerm = PermissionModel::firstOrCreate(['name' => 'workspaces:manage']);
     DB::table('role_permissions')->insert([
         'role_id' => $wsOwnerRole->id,
         'permission_id' => $wsManagePerm->id,

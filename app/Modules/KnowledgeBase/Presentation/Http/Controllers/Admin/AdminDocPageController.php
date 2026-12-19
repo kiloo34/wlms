@@ -31,7 +31,13 @@ class AdminDocPageController
             'is_published' => 'nullable|boolean',
         ]);
 
-        $page = $this->docPageAdminService->createPage($validated);
+        $page = $this->docPageAdminService->createPage([
+            'title' => (string) $validated['title'],
+            'slug' => isset($validated['slug']) ? (string) $validated['slug'] : null,
+            'category_id' => isset($validated['category_id']) ? (string) $validated['category_id'] : null,
+            'category_name' => isset($validated['category_name']) ? (string) $validated['category_name'] : null,
+            'is_published' => (bool) ($validated['is_published'] ?? true),
+        ]);
 
         return redirect()->route('admin.docs.edit', $page->id)->with('success', 'Halaman berhasil dibuat.');
     }

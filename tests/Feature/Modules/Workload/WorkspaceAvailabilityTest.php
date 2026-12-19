@@ -210,11 +210,23 @@ it('resolves status ids to names in dashboard recent activity', function () {
 
     $response = $this->actingAs($user)->get('/dashboard');
     $response->assertStatus(200);
-    $props = $response->viewData('page')['props'];
+    $pagePayload = $response->viewData('page');
 
-    expect($props['recent_activities'])->toHaveCount(1);
-    expect($props['recent_activities'][0]['action_type'])->toBe('status_id');
-    expect($props['recent_activities'][0]['new_value'])->toBe($lookups['done']);
-    expect($props['recent_activities'][0]['old_label'])->toBe('To Do');
-    expect($props['recent_activities'][0]['new_label'])->toBe('Done');
+    $partialResponse = $this->actingAs($user)
+        ->withHeaders([
+            'X-Inertia' => 'true',
+            'X-Inertia-Version' => (string) ($pagePayload['version'] ?? ''),
+            'X-Inertia-Partial-Component' => 'dashboard',
+            'X-Inertia-Partial-Data' => 'recent_activities',
+        ])
+        ->get('/dashboard');
+
+    $partialResponse->assertStatus(200);
+    $recentActivities = $partialResponse->json('props.recent_activities');
+
+    expect($recentActivities)->toHaveCount(1);
+    expect($recentActivities[0]['action_type'])->toBe('status_id');
+    expect($recentActivities[0]['new_value'])->toBe($lookups['done']);
+    expect($recentActivities[0]['old_label'])->toBe('To Do');
+    expect($recentActivities[0]['new_label'])->toBe('Done');
 });
