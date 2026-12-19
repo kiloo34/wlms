@@ -22,14 +22,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Verify PR into main originates from qa
+      - name: Verify PR into main originates from qa or hotfix/*
         env:
           HEAD_REF: ${{ github.head_ref }}
         run: |
-          if [ "$HEAD_REF" != "qa" ]; then
-            echo "::error::PR into main must originate from qa (got '$HEAD_REF'). Merge feature branches to dev first, then promote dev -> qa."
-            exit 1
-          fi
+          case "$HEAD_REF" in
+            qa|hotfix/?*)
+              echo "Allowed source branch '$HEAD_REF' for PR into main."
+              ;;
+            *)
+              echo "::error::PR into main must originate from qa or hotfix/* (got '$HEAD_REF'). Merge feature branches to dev first, then promote dev -> qa."
+              exit 1
+              ;;
+          esac
 
   static-analysis:
     name: 🔎 Static Analysis (Linting & Types)
