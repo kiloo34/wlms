@@ -1,8 +1,7 @@
-import { useRoles, useCreateRole, useDeleteRole } from '../hooks/use-roles';
-import { Shield, Loader2 } from 'lucide-react';
+import { useRoles, useDeleteRole } from '../hooks/use-roles';
+import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { RoleList } from './RoleList';
-import { RoleCreateDialog } from './RoleCreateDialog';
 import { useTranslate } from '@/hooks/useTranslate';
 
 // Ini adalah Smart Component
@@ -11,7 +10,6 @@ import { useTranslate } from '@/hooks/useTranslate';
 export function RoleManager() {
     const { t } = useTranslate();
     const { data: roles, isLoading } = useRoles();
-    const createRole = useCreateRole();
     const deleteRole = useDeleteRole();
 
     if (isLoading) {
@@ -22,24 +20,11 @@ export function RoleManager() {
         );
     }
 
-    const handleCreate = async (payload: {
-        name: string;
-        scope: 'GLOBAL' | 'WORKSPACE' | 'PROJECT';
-    }) => {
-        try {
-            await createRole.mutateAsync(payload);
-            toast.success(t('Role created successfully'));
-        } catch (error) {
-            toast.error(t('Failed to create role'));
-            throw error; // Propagate error so dialog knows it failed
-        }
-    };
-
     const handleDelete = async (id: string) => {
         try {
             await deleteRole.mutateAsync(id);
             toast.success(t('Role deleted successfully'));
-        } catch (error) {
+        } catch {
             toast.error(t('Failed to delete role'));
         }
     };

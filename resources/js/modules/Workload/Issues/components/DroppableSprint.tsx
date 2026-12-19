@@ -90,7 +90,6 @@ export const DroppableSprint: React.FC<DroppableSprintProps> = ({
     sprint,
     issues,
     lookups,
-    onStart,
     onComplete,
     projectId,
     updateIssue,

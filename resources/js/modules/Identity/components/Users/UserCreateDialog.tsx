@@ -36,7 +36,7 @@ export function UserCreateDialog() {
             setName('');
             setEmail('');
             setPassword('');
-        } catch (error) {
+        } catch {
             toast.error(t('Failed to create user'));
         }
     };

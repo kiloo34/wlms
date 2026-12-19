@@ -26,7 +26,7 @@ import {
 import { Check, ChevronsUpDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Sprint } from '@/types/sprint';
-import { useSprints, UpdateSprintPayload } from '../hooks/useSprints';
+import { useSprints } from '../hooks/useSprints';
 import { toast } from 'sonner';
 import { addWeeks } from 'date-fns';
 import { useTranslate } from '@/hooks/useTranslate';

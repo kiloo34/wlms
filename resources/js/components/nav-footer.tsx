@@ -6,7 +6,6 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { toUrl } from '@/lib/utils';
 import { Link } from '@inertiajs/react';
 import type { NavItem } from '@/types';
 

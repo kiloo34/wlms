@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useIconSize, type IconSize } from '@/hooks/use-appearance';
 import { ResponsiveContainer } from './ResponsiveContainer';
 import { ChartTooltip, type ChartTooltipItem } from './ChartTooltip';
-import { ChartLegend, type ChartLegendItem } from './ChartLegend';
+import { ChartLegend } from './ChartLegend';
 import { ChartEmptyState } from './ChartEmptyState';
 import { cn } from '@/lib/utils';
 
@@ -354,8 +354,6 @@ export function StackedBarChart({
                                                                             0) <=
                                                                         0,
                                                                 );
-                                                        const isFirst =
-                                                            sIdx === 0;
 
                                                         return (
                                                             <rect

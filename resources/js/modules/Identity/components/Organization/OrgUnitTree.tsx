@@ -6,7 +6,6 @@ import {
     ChevronRight,
     Edit2,
     Trash2,
-    PlusCircle,
     Building2,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';

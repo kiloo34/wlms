@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Head, router, useForm } from '@inertiajs/react';
 import {
     AlertCircle,
     CheckCircle2,
@@ -365,10 +365,6 @@ export default function ImportIndex({ importLogs = [] }: ImportIndexProps) {
                                     </TableHeader>
                                     <TableBody>
                                         {importLogs.map((log) => {
-                                            const hasErrors =
-                                                Array.isArray(log.errors) &&
-                                                log.errors.length > 0;
-
                                             return (
                                                 <TableRow key={log.id}>
                                                     <TableCell className="font-medium">

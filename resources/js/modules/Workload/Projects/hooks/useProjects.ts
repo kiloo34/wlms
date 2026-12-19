@@ -78,7 +78,6 @@ export function useUpdateProject() {
     return useMutation({
         mutationFn: async ({
             id,
-            workspaceId,
             payload,
         }: {
             id: string;
@@ -114,7 +113,6 @@ export function useDeleteProject() {
     return useMutation({
         mutationFn: async ({
             id,
-            workspaceId,
         }: {
             id: string;
             workspaceId: string;

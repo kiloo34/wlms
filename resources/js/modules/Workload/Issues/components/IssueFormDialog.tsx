@@ -150,12 +150,9 @@ export const IssueFormDialog: React.FC<IssueFormDialogProps> = ({
         useIssueWorklogs(issue?.id || null);
 
     // Dynamic Lookups for Cross-Project Create Task
-    const { data: dynamicLookups, isLoading: isLoadingLookups } =
-        useProjectLookups(
-            !isEdit && !projectId && selectedProjectId
-                ? selectedProjectId
-                : null,
-        );
+    const { data: dynamicLookups } = useProjectLookups(
+        !isEdit && !projectId && selectedProjectId ? selectedProjectId : null,
+    );
     const activeIssueTypes = dynamicLookups?.issueTypes || issueTypes;
     const activePriorities = dynamicLookups?.priorities || priorities;
     const activeStatuses = dynamicLookups?.statuses || statuses;

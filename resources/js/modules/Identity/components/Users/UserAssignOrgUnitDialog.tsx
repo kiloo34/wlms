@@ -44,7 +44,7 @@ export function UserAssignOrgUnitDialog({
                 org_unit_id: selectedUnit || null,
             });
             setIsOpen(false);
-        } catch (error) {
+        } catch {
             // Error handling done by parent
         }
     };
