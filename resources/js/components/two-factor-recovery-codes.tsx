@@ -3,13 +3,7 @@ import { Eye, EyeOff, LockKeyhole, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import AlertError from '@/components/alert-error';
 import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
+import { useTranslate } from '@/hooks/useTranslate';
 import { regenerateRecoveryCodes } from '@/routes/two-factor';
 
 type Props = {
@@ -23,6 +17,7 @@ export default function TwoFactorRecoveryCodes({
     fetchRecoveryCodes,
     errors,
 }: Props) {
+    const { t } = useTranslate();
     const [codesAreVisible, setCodesAreVisible] = useState<boolean>(false);
     const codesSectionRef = useRef<HTMLDivElement | null>(null);
     const canRegenerateCodes = recoveryCodesList.length > 0 && codesAreVisible;
@@ -53,30 +48,38 @@ export default function TwoFactorRecoveryCodes({
     const RecoveryCodeIconComponent = codesAreVisible ? EyeOff : Eye;
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="flex gap-3">
-                    <LockKeyhole className="size-4" aria-hidden="true" />
-                    2FA recovery codes
-                </CardTitle>
-                <CardDescription>
-                    Recovery codes let you regain access if you lose your 2FA
-                    device. Store them in a secure password manager.
-                </CardDescription>
-            </CardHeader>
-            <CardContent>
-                <div className="flex flex-col gap-3 select-none sm:flex-row sm:items-center sm:justify-between">
+        <div className="border-border bg-muted/25 space-y-4 rounded-lg border p-4 sm:p-5">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0 space-y-1">
+                    <h4 className="text-foreground flex items-center gap-2 text-sm font-medium">
+                        <LockKeyhole
+                            className="text-muted-foreground h-4 w-4 shrink-0"
+                            aria-hidden="true"
+                        />
+                        {t('2FA recovery codes')}
+                    </h4>
+                    <p className="text-muted-foreground max-w-xl text-xs sm:text-sm">
+                        {t(
+                            'Recovery codes let you regain access if you lose your 2FA device. Store them in a secure password manager.',
+                        )}
+                    </p>
+                </div>
+
+                <div className="flex flex-col gap-2 select-none sm:flex-row sm:items-center">
                     <Button
+                        variant="outline"
                         onClick={toggleCodesVisibility}
-                        className="w-fit"
+                        className="min-h-11 w-full sm:min-h-9 sm:w-auto"
                         aria-expanded={codesAreVisible}
                         aria-controls="recovery-codes-section"
                     >
                         <RecoveryCodeIconComponent
-                            className="size-4"
+                            className="h-4 w-4"
                             aria-hidden="true"
                         />
-                        {codesAreVisible ? 'Hide' : 'View'} recovery codes
+                        {codesAreVisible
+                            ? t('Hide recovery codes')
+                            : t('View recovery codes')}
                     </Button>
 
                     {canRegenerateCodes && (
@@ -84,6 +87,7 @@ export default function TwoFactorRecoveryCodes({
                             {...regenerateRecoveryCodes.form()}
                             options={{ preserveScroll: true }}
                             onSuccess={fetchRecoveryCodes}
+                            className="w-full sm:w-auto"
                         >
                             {({ processing }) => (
                                 <Button
@@ -91,74 +95,61 @@ export default function TwoFactorRecoveryCodes({
                                     type="submit"
                                     disabled={processing}
                                     aria-describedby="regenerate-warning"
+                                    className="min-h-11 w-full sm:min-h-9 sm:w-auto"
                                 >
-                                    <RefreshCw /> Regenerate codes
+                                    <RefreshCw className="h-4 w-4" />
+                                    {t('Regenerate codes')}
                                 </Button>
                             )}
                         </Form>
                     )}
                 </div>
-                <div
-                    id="recovery-codes-section"
-                    className={`relative overflow-hidden transition-all duration-300 ${codesAreVisible ? 'h-auto opacity-100' : 'h-0 opacity-0'}`}
-                    aria-hidden={!codesAreVisible}
-                >
-                    <div className="mt-3 space-y-3">
-                        {errors?.length ? (
-                            <AlertError errors={errors} />
-                        ) : (
-                            <>
-                                <div
-                                    ref={codesSectionRef}
-                                    className="bg-muted grid gap-1 rounded-lg p-4 font-mono text-sm"
-                                    role="list"
-                                    aria-label="Recovery codes"
-                                >
-                                    {recoveryCodesList.length ? (
-                                        recoveryCodesList.map((code, index) => (
-                                            <div
-                                                key={index}
-                                                role="listitem"
-                                                className="select-text"
-                                            >
-                                                {code}
-                                            </div>
-                                        ))
-                                    ) : (
-                                        <div
-                                            className="space-y-2"
-                                            aria-label="Loading recovery codes"
-                                        >
-                                            {Array.from(
-                                                { length: 8 },
-                                                (_, index) => (
-                                                    <div
-                                                        key={index}
-                                                        className="bg-muted-foreground/20 h-4 animate-pulse rounded"
-                                                        aria-hidden="true"
-                                                    />
-                                                ),
-                                            )}
-                                        </div>
-                                    )}
-                                </div>
+            </div>
 
-                                <div className="text-muted-foreground text-xs select-none">
-                                    <p id="regenerate-warning">
-                                        Each recovery code can be used once to
-                                        access your account and will be removed
-                                        after use. If you need more, click{' '}
-                                        <span className="font-bold">
-                                            Regenerate codes
-                                        </span>{' '}
-                                        above.
-                                    </p>
-                                </div>
-                            </>
-                        )}
-                    </div>
+            {codesAreVisible && (
+                <div id="recovery-codes-section" className="space-y-3">
+                    {errors?.length ? (
+                        <AlertError errors={errors} />
+                    ) : (
+                        <>
+                            <div
+                                ref={codesSectionRef}
+                                className="bg-background border-border grid grid-cols-1 gap-x-6 gap-y-1.5 rounded-lg border p-4 font-mono text-sm tabular-nums sm:grid-cols-2"
+                                role="list"
+                                aria-label={t('Recovery codes')}
+                            >
+                                {recoveryCodesList.length ? (
+                                    recoveryCodesList.map((code, index) => (
+                                        <div
+                                            key={index}
+                                            role="listitem"
+                                            className="select-text"
+                                        >
+                                            {code}
+                                        </div>
+                                    ))
+                                ) : (
+                                    <div
+                                        className="text-muted-foreground col-span-full text-xs"
+                                        aria-label={t('Loading recovery codes')}
+                                    >
+                                        {t('Loading recovery codes...')}
+                                    </div>
+                                )}
+                            </div>
+
+                            <p
+                                id="regenerate-warning"
+                                className="text-muted-foreground text-xs select-none"
+                            >
+                                {t(
+                                    'Each recovery code can be used once to access your account and will be removed after use. Regenerate codes if you need a fresh set.',
+                                )}
+                            </p>
+                        </>
+                    )}
                 </div>
-            </CardContent>
-        </Card>
+            )}
+        </div>
     );
 }

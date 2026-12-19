@@ -5,11 +5,11 @@ import PasskeyItem from '@/components/passkey-item';
 import PasskeyRegistration from '@/components/passkey-register';
 import { useTranslate } from '@/hooks/useTranslate';
 import type { Passkey } from '@/types/auth';
-
 import {
     Card,
     CardContent,
     CardDescription,
+    CardFooter,
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
@@ -23,14 +23,20 @@ const EmptyState = () => {
     const { t } = useTranslate();
 
     return (
-        <div className="p-8 text-center">
-            <div className="bg-muted mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl">
-                <KeyRound className="text-muted-foreground h-7 w-7" />
+        <div className="px-4 py-5 sm:px-6">
+            <div className="border-border bg-muted/30 flex items-start gap-3 rounded-lg border border-dashed px-4 py-4">
+                <div className="bg-background border-border flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border">
+                    <KeyRound className="text-muted-foreground h-4 w-4" />
+                </div>
+                <div className="min-w-0 space-y-0.5">
+                    <p className="text-foreground text-sm font-medium">
+                        {t('No passkeys yet')}
+                    </p>
+                    <p className="text-muted-foreground text-xs sm:text-sm">
+                        {t('Add a passkey to sign in without a password')}
+                    </p>
+                </div>
             </div>
-            <p className="font-medium">{t('No passkeys yet')}</p>
-            <p className="text-muted-foreground mt-1 text-sm">
-                {t('Add a passkey to sign in without a password')}
-            </p>
         </div>
     );
 };
@@ -55,31 +61,35 @@ export default function ManagePasskeys(props: Props) {
     }
 
     return (
-        <Card>
-            <CardHeader className="pb-6">
-                <CardTitle>{t('Passkeys')}</CardTitle>
+        <Card className="gap-0 overflow-hidden py-0">
+            <CardHeader className="border-b px-4 py-4 sm:px-6 sm:py-5">
+                <CardTitle className="text-base font-semibold">
+                    {t('Passkeys')}
+                </CardTitle>
                 <CardDescription>
                     {t('Manage your passkeys for passwordless sign-in.')}
                 </CardDescription>
             </CardHeader>
 
-            <CardContent>
-                <div className="border-border mb-6 max-w-2xl overflow-hidden rounded-lg border">
-                    {passkeys.length > 0 ? (
-                        passkeys.map((passkey) => (
+            <CardContent className="p-0">
+                {passkeys.length > 0 ? (
+                    <div className="divide-border divide-y">
+                        {passkeys.map((passkey) => (
                             <PasskeyItem
                                 key={passkey.id}
                                 passkey={passkey}
                                 onDelete={handleDelete}
                             />
-                        ))
-                    ) : (
-                        <EmptyState />
-                    )}
-                </div>
-
-                <PasskeyRegistration onSuccess={handleRegisterSuccess} />
+                        ))}
+                    </div>
+                ) : (
+                    <EmptyState />
+                )}
             </CardContent>
+
+            <CardFooter className="bg-muted/20 block border-t px-4 py-4 sm:px-6">
+                <PasskeyRegistration onSuccess={handleRegisterSuccess} />
+            </CardFooter>
         </Card>
     );
 }

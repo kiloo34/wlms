@@ -68,7 +68,11 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
 
     if (!showForm) {
         return (
-            <Button variant="outline" onClick={() => setShowForm(true)}>
+            <Button
+                variant="outline"
+                onClick={() => setShowForm(true)}
+                className="min-h-11 w-full sm:min-h-9 sm:w-auto"
+            >
                 {t('Add passkey')}
             </Button>
         );
@@ -77,9 +81,9 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
     return (
         <form
             onSubmit={handleSubmit}
-            className="border-border bg-muted/50 space-y-4 rounded-lg border p-4"
+            className="border-border bg-background space-y-4 rounded-lg border p-4"
         >
-            <div className="grid gap-2">
+            <div className="grid max-w-md gap-2">
                 <Label htmlFor="passkey-name">{t('Passkey name')}</Label>
                 <Input
                     id="passkey-name"
@@ -87,7 +91,7 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="e.g., MacBook Pro, iPhone"
-                    className="border-foreground/20 mt-1 block w-full"
+                    className="h-11 w-full text-base sm:h-10 sm:text-sm"
                     autoFocus
                 />
                 <p className="text-muted-foreground text-xs">
@@ -97,11 +101,20 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
 
             {error && <InputError message={error} />}
 
-            <div className="flex gap-2">
-                <Button type="submit" disabled={isLoading || !name.trim()}>
+            <div className="flex flex-col gap-2 sm:flex-row">
+                <Button
+                    type="submit"
+                    disabled={isLoading || !name.trim()}
+                    className="min-h-11 w-full sm:min-h-9 sm:w-auto"
+                >
                     {isLoading ? t('Registering...') : t('Register passkey')}
                 </Button>
-                <Button type="button" variant="ghost" onClick={handleCancel}>
+                <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={handleCancel}
+                    className="min-h-11 w-full sm:min-h-9 sm:w-auto"
+                >
                     {t('Cancel')}
                 </Button>
             </div>
