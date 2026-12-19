@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useIconSize, type IconSize } from '@/hooks/use-appearance';
 import { ResponsiveContainer } from './ResponsiveContainer';
 import { ChartTooltip, type ChartTooltipItem } from './ChartTooltip';
-import { ChartLegend, type ChartLegendItem } from './ChartLegend';
+import { ChartLegend } from './ChartLegend';
 import { ChartEmptyState } from './ChartEmptyState';
 import { cn } from '@/lib/utils';
 
@@ -240,7 +240,7 @@ export function DonutDistributionChart({
                                             onClick={() =>
                                                 onSliceClick?.(slice.item, idx)
                                             }
-                                            onMouseEnter={(e) => {
+                                            onMouseEnter={() => {
                                                 setHoveredIndex(idx);
                                                 const midRadius =
                                                     (outerRadius +
@@ -260,7 +260,7 @@ export function DonutDistributionChart({
                                                         );
                                                 setMousePos({ x: px, y: py });
                                             }}
-                                            onMouseMove={(e) => {
+                                            onMouseMove={() => {
                                                 const midRadius =
                                                     (outerRadius +
                                                         innerRadius) /

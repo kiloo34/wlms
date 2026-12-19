@@ -23,19 +23,12 @@ import {
     CommandItem,
     CommandList,
 } from '@/components/ui/command';
-import {
-    Check,
-    ChevronsUpDown,
-    Shield,
-    ShieldCheck,
-    Search,
-} from 'lucide-react';
+import { Check, ChevronsUpDown, Shield, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { Role, useSyncPermissions, useSyncMenus } from '../../hooks/use-roles';
 import { usePermissions } from '../../hooks/use-permissions';
 import { useMenus } from '../../hooks/use-menus';
-import axios from '@/lib/axios';
 import { isAxiosError } from 'axios';
 import { useTranslate } from '@/hooks/useTranslate';
 

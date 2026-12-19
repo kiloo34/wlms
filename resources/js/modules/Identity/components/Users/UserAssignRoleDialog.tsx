@@ -107,7 +107,7 @@ export function UserAssignRoleDialog({
             setSelectedRole('');
             setSelectedWorkspaceId('');
             setSelectedProjectId('');
-        } catch (error) {
+        } catch {
             // Error handling done by parent
         }
     };

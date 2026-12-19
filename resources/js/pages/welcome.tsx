@@ -10,14 +10,9 @@ import {
     KeyRound,
     FileSpreadsheet,
     Activity,
-    Users,
     BookOpen,
     Sparkles,
     Layers,
-    Cpu,
-    ExternalLink,
-    Clock,
-    Lock,
 } from 'lucide-react';
 import { dashboard, login } from '@/routes';
 

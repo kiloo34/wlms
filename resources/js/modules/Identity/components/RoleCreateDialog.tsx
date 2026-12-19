@@ -32,7 +32,7 @@ export function RoleCreateDialog() {
             setIsOpen(false);
             setName('');
             setScope('GLOBAL');
-        } catch (error) {
+        } catch {
             toast.error(t('Failed to create role'));
         }
     };

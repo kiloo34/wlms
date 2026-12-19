@@ -277,10 +277,8 @@ export function BarChart({
                                             onClick={() =>
                                                 onBarClick?.(item, idx)
                                             }
-                                            onMouseEnter={(e) => {
+                                            onMouseEnter={() => {
                                                 setHoveredIndex(idx);
-                                                const rect =
-                                                    e.currentTarget.getBoundingClientRect();
                                                 setMousePos({
                                                     x: xPos + barWidth / 2,
                                                     y: Math.max(10, yPos),

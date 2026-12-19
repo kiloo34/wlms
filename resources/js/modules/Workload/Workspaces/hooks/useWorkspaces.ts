@@ -1,11 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import axios from '@/lib/axios';
-import {
-    Workspace,
-    WorkspaceCollectionResource,
-    CreateWorkspacePayload,
-    WorkspaceResource,
-} from '../types';
+import { Workspace, CreateWorkspacePayload } from '../types';
 
 export const WORKSPACES_QUERY_KEY = ['workspaces'];
 

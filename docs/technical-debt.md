@@ -40,10 +40,9 @@ Daftar technical debt yang sengaja ditunda agar dikerjakan pada branch & PR terp
 - **Branch usulan:** `perf/audit-export-streaming`
 - **Trigger:** Volume ekspor `user_access_logs` atau `audit_logs` melewati **5.000** baris per unduhan (pindah dari `FromArray` ke `FromQuery` / chunked streaming).
 
-## TD-08: Bersihkan 64 Warning Lint Frontend (`oxlint` / `vp check`)
+## TD-08: Bersihkan 64 Warning Lint Frontend (`oxlint` / `vp check`) (Selesai)
 
-- **Branch usulan:** `chore/frontend-lint-warnings`
-- **Trigger:** Sebelum mengaktifkan `denyWarnings: true` di `vite.config.ts` (mayoritas `no-unused-vars`, `no-redundant-type-constituents`, `unbound-method` pada file TSX lama).
+- Diselesaikan pada branch `chore/frontend-lint-warnings`: seluruh 64 warning di 36 file TSX/TS dibersihkan dan `denyWarnings: true` diaktifkan di [`vite.config.ts`](../vite.config.ts#L58).
 
 ## TD-09: Error Tracking Produksi (Sentry / Laravel Nightwatch) (Selesai - Nightwatch dikonfigurasi, token diisi saat deploy)
 

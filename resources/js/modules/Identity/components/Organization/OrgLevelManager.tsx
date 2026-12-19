@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import axios from '@/lib/axios';
 import { isAxiosError } from 'axios';
 import type { AxiosError } from 'axios';
 import {

@@ -1,7 +1,7 @@
 export interface Workspace {
     id: string;
     name: string;
-    status: 'ACTIVE' | 'ARCHIVED' | string;
+    status: 'ACTIVE' | 'ARCHIVED' | (string & {});
     owner_group_id: string;
     ownerGroupId?: string; // Fallback
     owner_group_name?: string | null;
