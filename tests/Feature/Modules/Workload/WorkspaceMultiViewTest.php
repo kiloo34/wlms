@@ -555,7 +555,8 @@ it('serves real user-scoped metrics and tasks on /dashboard and workspace lookup
 
     $dashboardResponse = $this->actingAs($user)->get('/dashboard');
     $dashboardResponse->assertStatus(200);
-    $dashboardProps = $dashboardResponse->viewData('page')['props'];
+    $dashboardPage = $dashboardResponse->viewData('page');
+    $dashboardProps = $dashboardPage['props'];
 
     expect($dashboardProps['stats']['active_projects'])->toBe(1);
     expect($dashboardProps['stats']['total_issues'])->toBe(2);
@@ -566,8 +567,22 @@ it('serves real user-scoped metrics and tasks on /dashboard and workspace lookup
     expect($dashboardProps['my_tasks'])->toHaveCount(1);
     expect($dashboardProps['my_tasks'][0]['key'])->toBe('DSH-1');
     expect($dashboardProps['my_tasks'][0]['urgency'])->toBe('overdue');
-    expect($dashboardProps['recent_activities'])->toHaveCount(1);
-    expect($dashboardProps['recent_activities'][0]['action_type'])->toBe('status_id');
+
+    $partialDashboardResponse = $this->actingAs($user)
+        ->withHeaders([
+            'X-Inertia' => 'true',
+            'X-Inertia-Version' => (string) ($dashboardPage['version'] ?? ''),
+            'X-Inertia-Partial-Component' => 'dashboard',
+            'X-Inertia-Partial-Data' => 'recent_activities',
+        ])
+        ->get('/dashboard');
+
+    $partialDashboardResponse->assertStatus(200);
+    $this->flushHeaders();
+    $recentActivities = $partialDashboardResponse->json('props.recent_activities');
+
+    expect($recentActivities)->toHaveCount(1);
+    expect($recentActivities[0]['action_type'])->toBe('status_id');
 
     $issuesResponse = $this->actingAs($user)->get('/issues');
     $issuesResponse->assertStatus(200);

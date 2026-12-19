@@ -11,17 +11,55 @@ use Illuminate\Support\Str;
 final class GetDashboardDataQuery
 {
     /**
+     * @return array{accessible_project_ids: array<int, string>, active_projects: int}
+     */
+    public function accessibleProjectIds(int|string $userId, ?string $orgUnitId = null): array
+    {
+        $projects = AccessibleProjectsQuery::for($userId, $orgUnitId)
+            ->get(['projects.id', 'projects.status']);
+
+        /** @var array<int, string> $accessibleProjectIds */
+        $accessibleProjectIds = $projects->pluck('id')->map(fn ($id): string => (string) $id)->values()->all();
+        $activeProjects = $projects->where('status', 'ACTIVE')->count();
+
+        return [
+            'accessible_project_ids' => $accessibleProjectIds,
+            'active_projects' => $activeProjects,
+        ];
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function execute(int|string $userId, ?string $orgUnitId = null): array
     {
-        $projectsQuery = AccessibleProjectsQuery::for($userId, $orgUnitId);
+        [
+            'accessible_project_ids' => $accessibleProjectIds,
+            'active_projects' => $activeProjects,
+        ] = $this->accessibleProjectIds($userId, $orgUnitId);
 
-        $projects = $projectsQuery->get(['projects.id', 'projects.status']);
-        /** @var array<int, string> $accessibleProjectIds */
-        $accessibleProjectIds = $projects->pluck('id')->map(fn ($id): string => (string) $id)->all();
-        $activeProjects = $projects->where('status', 'ACTIVE')->count();
+        return [
+            ...$this->executeCore($userId, $accessibleProjectIds, $activeProjects),
+            'recent_activities' => $this->executeRecentActivities($accessibleProjectIds),
+        ];
+    }
 
+    /**
+     * @param  array<int, string>  $accessibleProjectIds
+     * @return array{
+     *     stats: array{
+     *         active_projects: int,
+     *         total_issues: int,
+     *         completed_issues: int,
+     *         completion_rate: int,
+     *         my_open_tasks: int,
+     *         overdue_tasks: int,
+     *     },
+     *     my_tasks: array<int, array<string, mixed>>,
+     * }
+     */
+    public function executeCore(int|string $userId, array $accessibleProjectIds, int $activeProjects): array
+    {
         $issueStats = $accessibleProjectIds === [] ? null : DB::table('issues')
             ->leftJoin('statuses', 'issues.status_id', '=', 'statuses.id')
             ->whereIn('issues.project_id', $accessibleProjectIds)
@@ -40,55 +78,81 @@ final class GetDashboardDataQuery
         $myOpenTasks = (int) ($issueStats->my_open_tasks ?? 0);
         $overdueTasks = (int) ($issueStats->overdue_tasks ?? 0);
 
-        $myTasksModels = IssueModel::with([
-            'project:id,name,key,workspace_id',
-            'status:id,name,category,color',
-            'priority:id,name,color,level',
-            'type:id,name,icon',
-        ])
-            ->whereIn('project_id', $accessibleProjectIds)
-            ->where('assignee_id', $userId)
-            ->whereHas('status', fn ($q) => $q->where('category', '!=', 'DONE'))
-            ->orderByRaw('CASE WHEN due_date IS NULL THEN 1 ELSE 0 END, due_date ASC, created_at DESC')
-            ->limit(20)
-            ->get();
+        $myTasks = [];
+        if ($accessibleProjectIds !== []) {
+            $myTasksModels = IssueModel::with([
+                'project:id,name,key,workspace_id',
+                'status:id,name,category,color',
+                'priority:id,name,color,level',
+                'type:id,name,icon',
+            ])
+                ->whereIn('project_id', $accessibleProjectIds)
+                ->where('assignee_id', $userId)
+                ->whereHas('status', fn ($q) => $q->where('category', '!=', 'DONE'))
+                ->orderByRaw('CASE WHEN due_date IS NULL THEN 1 ELSE 0 END, due_date ASC, created_at DESC')
+                ->limit(20)
+                ->get();
 
-        $myTasks = $myTasksModels->map(function (IssueModel $issue): array {
-            $urgency = 'upcoming';
-            if ($issue->due_date !== null) {
-                if ($issue->due_date->isBefore(now()->startOfDay())) {
-                    $urgency = 'overdue';
-                } elseif ($issue->due_date->isToday()) {
-                    $urgency = 'today';
+            $myTasks = $myTasksModels->map(function (IssueModel $issue): array {
+                $urgency = 'upcoming';
+                if ($issue->due_date !== null) {
+                    if ($issue->due_date->isBefore(now()->startOfDay())) {
+                        $urgency = 'overdue';
+                    } elseif ($issue->due_date->isToday()) {
+                        $urgency = 'today';
+                    }
                 }
-            }
 
-            return [
-                'id' => (string) $issue->id,
-                'key' => $issue->project ? $issue->project->key.'-'.$issue->number : (string) $issue->number,
-                'title' => $issue->title,
-                'issued_date' => $issue->issued_date?->format('Y-m-d') ?? $issue->created_at?->format('Y-m-d'),
-                'start_date' => $issue->start_date?->format('Y-m-d'),
-                'due_date' => $issue->due_date?->format('Y-m-d'),
-                'is_overdue' => $urgency === 'overdue',
-                'urgency' => $urgency,
-                'project' => [
-                    'id' => $issue->project?->id,
-                    'name' => $issue->project?->name,
-                    'key' => $issue->project?->key,
-                    'workspace_id' => $issue->project?->workspace_id,
-                ],
-                'status' => [
-                    'name' => $issue->status?->name,
-                    'category' => $issue->status?->category,
-                    'color' => $issue->status?->color,
-                ],
-                'priority' => [
-                    'name' => $issue->priority?->name,
-                    'color' => $issue->priority?->color,
-                ],
-            ];
-        })->values()->all();
+                return [
+                    'id' => (string) $issue->id,
+                    'key' => $issue->project ? $issue->project->key.'-'.$issue->number : (string) $issue->number,
+                    'title' => $issue->title,
+                    'issued_date' => $issue->issued_date?->format('Y-m-d') ?? $issue->created_at?->format('Y-m-d'),
+                    'start_date' => $issue->start_date?->format('Y-m-d'),
+                    'due_date' => $issue->due_date?->format('Y-m-d'),
+                    'is_overdue' => $urgency === 'overdue',
+                    'urgency' => $urgency,
+                    'project' => [
+                        'id' => $issue->project?->id,
+                        'name' => $issue->project?->name,
+                        'key' => $issue->project?->key,
+                        'workspace_id' => $issue->project?->workspace_id,
+                    ],
+                    'status' => [
+                        'name' => $issue->status?->name,
+                        'category' => $issue->status?->category,
+                        'color' => $issue->status?->color,
+                    ],
+                    'priority' => [
+                        'name' => $issue->priority?->name,
+                        'color' => $issue->priority?->color,
+                    ],
+                ];
+            })->values()->all();
+        }
+
+        return [
+            'stats' => [
+                'active_projects' => $activeProjects,
+                'total_issues' => $totalIssues,
+                'completed_issues' => $completedIssues,
+                'completion_rate' => $completionRate,
+                'my_open_tasks' => $myOpenTasks,
+                'overdue_tasks' => $overdueTasks,
+            ],
+            'my_tasks' => $myTasks,
+        ];
+    }
+
+    /**
+     * @param  array<int, string>  $accessibleProjectIds
+     * @return array<int, array<string, mixed>>
+     */
+    public function executeRecentActivities(array $accessibleProjectIds): array
+    {
+        if ($accessibleProjectIds === []) {
+            return [];
+        }
 
         $recentActivitiesRows = DB::table('issue_histories')
             ->join('issues', 'issue_histories.issue_id', '=', 'issues.id')
@@ -114,7 +178,7 @@ final class GetDashboardDataQuery
 
         $valueLabels = $this->resolveActivityValueLabels($recentActivitiesRows->all());
 
-        $recentActivities = $recentActivitiesRows->map(function ($row) use ($valueLabels): array {
+        return $recentActivitiesRows->map(function ($row) use ($valueLabels): array {
             $field = (string) $row->action_type;
             $oldValue = $row->old_value !== null ? (string) $row->old_value : null;
             $newValue = $row->new_value !== null ? (string) $row->new_value : null;
@@ -135,19 +199,6 @@ final class GetDashboardDataQuery
                 'actor_name' => $row->actor_name !== null ? (string) $row->actor_name : 'System',
             ];
         })->values()->all();
-
-        return [
-            'stats' => [
-                'active_projects' => $activeProjects,
-                'total_issues' => $totalIssues,
-                'completed_issues' => $completedIssues,
-                'completion_rate' => $completionRate,
-                'my_open_tasks' => $myOpenTasks,
-                'overdue_tasks' => $overdueTasks,
-            ],
-            'my_tasks' => $myTasks,
-            'recent_activities' => $recentActivities,
-        ];
     }
 
     /**

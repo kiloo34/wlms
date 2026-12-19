@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Modules\Identity\Infrastructure\Persistence\Eloquent\Models\UserAccessLogModel;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
 
 final class PruneUserAccessLogsCommand extends Command
 {
@@ -18,7 +18,7 @@ final class PruneUserAccessLogsCommand extends Command
         $days = max(1, (int) $this->option('days'));
         $cutoff = now()->subDays($days);
 
-        $deleted = DB::table('user_access_logs')
+        $deleted = UserAccessLogModel::query()
             ->where('accessed_at', '<', $cutoff)
             ->delete();
 

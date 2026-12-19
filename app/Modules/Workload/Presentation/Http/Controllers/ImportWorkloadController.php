@@ -7,9 +7,11 @@ namespace App\Modules\Workload\Presentation\Http\Controllers;
 use App\Modules\Workload\Application\Jobs\ImportIssuesJob;
 use App\Modules\Workload\Application\Jobs\ImportProjectsJob;
 use App\Modules\Workload\Application\Queries\ImportLogQuery;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Response;
 use InvalidArgumentException;
 
@@ -26,7 +28,7 @@ final class ImportWorkloadController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request): RedirectResponse|JsonResponse
     {
         $validated = $request->validate([
             'type' => ['required', 'string', 'in:projects,issues'],
@@ -39,23 +41,42 @@ final class ImportWorkloadController extends Controller
             throw new InvalidArgumentException('File is required');
         }
 
-        $originalFilename = $file->getClientOriginalName();
-        $disk = (string) config('filesystems.default', 'local');
-        $filePath = $file->store('imports', $disk);
-        if (! is_string($filePath)) {
-            throw new InvalidArgumentException('Failed to store file');
+        $userId = (string) ($request->user()->id ?? '');
+        $lock = Cache::lock("import:submit:{$userId}:{$validated['type']}", 10);
+
+        if (! $lock->get()) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => 'Impor sebelumnya masih sedang diproses, silakan tunggu beberapa detik.',
+                ], 429);
+            }
+
+            return back()->withErrors([
+                'file' => 'Impor sebelumnya masih sedang diproses, silakan tunggu beberapa detik.',
+            ]);
         }
 
-        $importLogId = $this->importLogQuery->createPending(
-            $request->user()?->id,
-            $originalFilename,
-            (string) $validated['type'],
-        );
+        try {
+            $originalFilename = $file->getClientOriginalName();
+            $disk = (string) config('filesystems.default', 'local');
+            $filePath = $file->store('imports', $disk);
+            if (! is_string($filePath)) {
+                throw new InvalidArgumentException('Failed to store file');
+            }
 
-        if ($validated['type'] === 'projects') {
-            ImportProjectsJob::dispatch($filePath, (string) $validated['workspace_id'], $importLogId, $disk);
-        } elseif ($validated['type'] === 'issues') {
-            ImportIssuesJob::dispatch($filePath, (string) $request->user()?->id, $importLogId, $disk);
+            $importLogId = $this->importLogQuery->createPending(
+                $request->user()?->id,
+                $originalFilename,
+                (string) $validated['type'],
+            );
+
+            if ($validated['type'] === 'projects') {
+                ImportProjectsJob::dispatch($filePath, (string) $validated['workspace_id'], $importLogId, $disk);
+            } elseif ($validated['type'] === 'issues') {
+                ImportIssuesJob::dispatch($filePath, (string) $request->user()?->id, $importLogId, $disk);
+            }
+        } finally {
+            $lock->release();
         }
 
         return back()->with('success', 'Import started successfully');

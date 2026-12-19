@@ -19,6 +19,7 @@ use App\Modules\Chat\Presentation\Http\Requests\CreateDirectRoomHttpRequest;
 use App\Modules\Chat\Presentation\Http\Requests\SendMessageHttpRequest;
 use App\Modules\Chat\Presentation\Http\Requests\UploadChatAttachmentHttpRequest;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Routing\Controller;
@@ -162,7 +163,7 @@ final class ChatController extends Controller
         return response()->json(['data' => $created], 201);
     }
 
-    public function downloadAttachment(Request $request, string $attachmentId): StreamedResponse
+    public function downloadAttachment(Request $request, string $attachmentId): StreamedResponse|RedirectResponse
     {
         $userId = (int) $request->user()->id;
         $attachment = $this->getChatAttachmentForDownloadQuery->execute($userId, $attachmentId);
@@ -171,6 +172,18 @@ final class ChatController extends Controller
             abort(404, 'Attachment not found.');
         }
 
-        return Storage::disk()->download($attachment['file_path'], $attachment['file_name']);
+        $diskName = (string) config('filesystems.default', 'local');
+        $driver = (string) config("filesystems.disks.{$diskName}.driver", 'local');
+        $disk = Storage::disk($diskName);
+
+        if ($driver !== 'local' && $disk->providesTemporaryUrls()) {
+            return redirect()->away(
+                $disk->temporaryUrl($attachment['file_path'], now()->addMinutes(5), [
+                    'ResponseContentDisposition' => 'attachment; filename="'.addslashes($attachment['file_name']).'"',
+                ])
+            );
+        }
+
+        return $disk->download($attachment['file_path'], $attachment['file_name']);
     }
 }

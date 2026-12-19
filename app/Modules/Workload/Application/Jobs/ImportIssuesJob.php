@@ -6,9 +6,11 @@ namespace App\Modules\Workload\Application\Jobs;
 
 use App\Modules\Workload\Application\UseCases\ImportIssuesUseCase;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +20,7 @@ use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Maatwebsite\Excel\Facades\Excel;
 
-final class ImportIssuesJob implements ShouldQueue
+final class ImportIssuesJob implements ShouldBeUnique, ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
@@ -26,12 +28,31 @@ final class ImportIssuesJob implements ShouldQueue
 
     public int $timeout = 120;
 
+    public int $uniqueFor = 300;
+
     /**
      * @return list<int>
      */
     public function backoff(): array
     {
         return [30, 120];
+    }
+
+    public function uniqueId(): string
+    {
+        return 'import-issues:'.($this->importLogId ?? md5($this->filePath));
+    }
+
+    /**
+     * @return list<object>
+     */
+    public function middleware(): array
+    {
+        return [
+            (new WithoutOverlapping("import:issues:{$this->reporterId}"))
+                ->expireAfter(180)
+                ->releaseAfter(15),
+        ];
     }
 
     public function __construct(
