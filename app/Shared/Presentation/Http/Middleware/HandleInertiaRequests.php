@@ -122,17 +122,9 @@ class HandleInertiaRequests extends Middleware
                 $isSuperAdmin = Gate::allows('manage-rbac');
 
                 if ($isSuperAdmin) {
-                    // If superadmin has NO menus explicitly assigned, fallback to default hierarchical access
-                    if (empty($menus)) {
-                        $menus = [
-                            ['id' => 'fallback-workload', 'parent_id' => null, 'key' => 'workload', 'title' => 'Workload', 'url' => null, 'icon_name' => 'briefcase', 'order' => 20],
-                            ['id' => 'fallback-workspaces', 'parent_id' => 'fallback-workload', 'key' => 'workspaces', 'title' => 'Workspaces', 'url' => '/workspaces', 'icon_name' => 'briefcase', 'order' => 10],
-                            ['id' => 'fallback-projects', 'parent_id' => 'fallback-workload', 'key' => 'projects', 'title' => 'Projects', 'url' => '/projects', 'icon_name' => 'folder-kanban', 'order' => 20],
-                            ['id' => 'fallback-issues', 'parent_id' => 'fallback-workload', 'key' => 'issues', 'title' => 'Issues', 'url' => '/issues', 'icon_name' => 'ticket', 'order' => 30],
-                            ['id' => 'fallback-insights', 'parent_id' => null, 'key' => 'insights', 'title' => 'Insights', 'url' => null, 'icon_name' => 'pie-chart', 'order' => 30],
-                            ['id' => 'fallback-reports', 'parent_id' => 'fallback-insights', 'key' => 'reports.projects', 'title' => 'Project Report', 'url' => '/reports/projects', 'icon_name' => 'pie-chart', 'order' => 10],
-                            ['id' => 'fallback-dashboards', 'parent_id' => 'fallback-insights', 'key' => 'dashboards', 'title' => 'Dashboard Catalog', 'url' => '/dashboards', 'icon_name' => 'gauge', 'order' => 20],
-                        ];
+                    // Jika Superadmin belum di-assign menu spesifik, muat seluruh menu aktif secara dinamis dari DB
+                    if (empty($menus) && method_exists($user, 'getAllActiveMenus')) {
+                        $menus = $user->getAllActiveMenus();
                     }
                     // '*' artinya memiliki semua hak akses
                     $permissions = ['*'];
@@ -166,6 +158,10 @@ class HandleInertiaRequests extends Middleware
 
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'locale' => app()->getLocale(),
+            'available_locales' => config('app.available_locales', [
+                'en' => 'English',
+                'id' => 'Indonesia',
+            ]),
             'translations' => function () {
                 $path = base_path('lang/'.app()->getLocale().'.json');
 

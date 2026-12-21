@@ -131,7 +131,13 @@ export const NotificationBell = () => {
     return (
         <Popover open={open} onOpenChange={handleOpenChange}>
             <PopoverTrigger asChild>
-                <Button variant="ghost" size="icon" className="relative">
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    className="relative h-11 w-11 sm:h-9 sm:w-9"
+                    aria-label={t('Notifications')}
+                    title={t('Notifications')}
+                >
                     <Bell className="h-5 w-5" />
                     {unreadCount > 0 && (
                         <Badge

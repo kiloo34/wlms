@@ -164,20 +164,24 @@ export function GlobalSearch() {
     };
 
     const results = enabled ? data : undefined;
+    const isApplePlatform =
+        typeof navigator !== 'undefined' &&
+        /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
+    const shortcutLabel = isApplePlatform ? '⌘K' : 'Ctrl K';
 
     return (
         <>
             <Button
                 variant="outline"
                 size="sm"
-                className="text-muted-foreground mr-2 h-9 gap-2 px-2.5 sm:w-56 sm:justify-start"
+                className="text-muted-foreground mr-1 h-11 min-w-11 gap-2 px-2.5 sm:h-9 sm:w-56 sm:justify-start"
                 onClick={() => setOpen(true)}
                 aria-label={t('Search')}
             >
-                <Search className="h-4 w-4" />
+                <Search className="h-4 w-4 shrink-0" />
                 <span className="hidden sm:inline">{t('Search...')}</span>
-                <kbd className="bg-muted ml-auto hidden rounded px-1.5 font-mono text-[10px] sm:inline">
-                    Ctrl K
+                <kbd className="bg-background text-foreground border-border ml-auto hidden rounded border px-1.5 py-0.5 font-mono text-[11px] font-medium sm:inline">
+                    {shortcutLabel}
                 </kbd>
             </Button>
 

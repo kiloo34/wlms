@@ -74,15 +74,20 @@ export function FloatingChatDrawer() {
                 <Button
                     type="button"
                     onClick={() => setOpen(true)}
-                    className="fixed right-4 bottom-4 z-40 h-10 gap-2 rounded-xl bg-blue-600 px-4 text-white shadow-md transition-colors duration-150 hover:bg-blue-700"
+                    aria-label={t('Live Chat')}
+                    title={t('Live Chat')}
+                    className="fixed right-4 bottom-4 z-40 h-12 w-12 gap-2 rounded-full bg-blue-600 p-0 text-white shadow-md transition-colors duration-150 hover:bg-blue-700 sm:h-10 sm:w-auto sm:rounded-xl sm:px-4"
                     data-testid="floating-chat-trigger"
                 >
-                    <MessageSquare className="h-4 w-4" strokeWidth={1.5} />
-                    <span className="text-sm font-medium">
+                    <MessageSquare
+                        className="h-5 w-5 sm:h-4 sm:w-4"
+                        strokeWidth={1.75}
+                    />
+                    <span className="hidden text-sm font-medium sm:inline">
                         {t('Live Chat')}
                     </span>
                     {totalUnread > 0 && (
-                        <span className="bg-destructive text-destructive-foreground rounded-md px-1.5 py-0.5 font-mono text-xs leading-none font-medium tabular-nums">
+                        <span className="bg-destructive text-destructive-foreground absolute -top-1 -right-1 rounded-full px-1.5 py-0.5 font-mono text-[11px] leading-none font-medium tabular-nums sm:static sm:rounded-md sm:text-xs">
                             {totalUnread}
                         </span>
                     )}
