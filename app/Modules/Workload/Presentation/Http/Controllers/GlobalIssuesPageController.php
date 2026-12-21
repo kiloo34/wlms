@@ -44,7 +44,7 @@ final class GlobalIssuesPageController
             if (
                 $workspaceId === null
                 && ! WorkloadAccessChecker::isSuperAdmin($user->id)
-                && ! WorkloadAccessChecker::hasPermissionInContext($user->id, ['issues:view', 'projects:view', 'workspaces:view'])
+                && ! WorkloadAccessChecker::hasPermissionInAnyScope($user->id, ['issues:view', 'projects:view', 'workspaces:view'])
             ) {
                 abort(403, 'Unauthorized.');
             }

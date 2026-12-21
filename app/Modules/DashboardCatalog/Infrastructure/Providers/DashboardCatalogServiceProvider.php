@@ -30,6 +30,20 @@ class DashboardCatalogServiceProvider extends ServiceProvider
                     return true;
                 }
 
+                if ($action === 'view') {
+                    if (! method_exists($user, 'hasPermissionInAnyContext')) {
+                        return false;
+                    }
+
+                    foreach (['dashboards:view', 'dashboards:create', 'dashboards:edit', 'dashboards:delete'] as $perm) {
+                        if ($user->hasPermissionInAnyContext($perm)) {
+                            return true;
+                        }
+                    }
+
+                    return false;
+                }
+
                 // Katalog bersifat global: izin dari role yang terikat workspace/project ikut dihitung
                 return method_exists($user, 'hasPermissionInAnyContext')
                     && $user->hasPermissionInAnyContext("dashboards:{$action}");

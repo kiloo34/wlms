@@ -86,19 +86,12 @@ test('user with dashboards:view can only read the catalog', function () {
         ->assertForbidden();
 });
 
-test('user without any dashboard permission can read the catalog but cannot write', function () {
+test('user without any dashboard permission is forbidden from reading or writing the catalog', function () {
     $outsider = UserModel::factory()->create();
 
     $this->actingAs($outsider)
         ->get('/dashboards')
-        ->assertOk()
-        ->assertInertia(fn ($page) => $page
-            ->component('Dashboards/Index')
-            ->has('dashboards', 1)
-            ->where('can.create', false)
-            ->where('can.edit', false)
-            ->where('can.delete', false)
-        );
+        ->assertForbidden();
 
     $this->actingAs($outsider)
         ->post('/dashboards', ['name' => 'Dashboard Baru'])

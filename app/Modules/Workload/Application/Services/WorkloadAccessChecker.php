@@ -626,6 +626,40 @@ final class WorkloadAccessChecker
         return DB::table('user_roles')->where('user_id', $userId)->exists();
     }
 
+    /**
+     * Cek apakah user memiliki salah satu permission di scope mana pun (GLOBAL, WORKSPACE, atau PROJECT).
+     * Khusus untuk halaman indeks lintas-workspace (/projects, /issues) sebelum data difilter per scope.
+     *
+     * @param  array<int, string>  $permissions
+     */
+    public static function hasPermissionInAnyScope(int|string $userId, array $permissions): bool
+    {
+        if (self::isSuperAdmin($userId)) {
+            return true;
+        }
+
+        $expanded = self::expandPermissionsWithManage($permissions);
+
+        return DB::table('user_roles')
+            ->join('role_permissions', 'user_roles.role_id', '=', 'role_permissions.role_id')
+            ->join('permissions', 'role_permissions.permission_id', '=', 'permissions.id')
+            ->where('user_roles.user_id', $userId)
+            ->whereIn('permissions.name', $expanded)
+            ->exists();
+    }
+
+    public static function hasAnyWorkspaceOrProjectMembership(int|string $userId): bool
+    {
+        if (DB::table('workspace_members')->where('user_id', $userId)->exists()) {
+            return true;
+        }
+
+        return DB::table('projects')
+            ->whereNull('deleted_at')
+            ->where('lead_id', $userId)
+            ->exists();
+    }
+
     public static function isWorkspaceMemberOrProjectLead(int|string $userId, string $workspaceId, ?string $projectId = null): bool
     {
         if (DB::table('workspace_members')->where('workspace_id', $workspaceId)->where('user_id', $userId)->exists()) {
@@ -697,3 +731,4 @@ final class WorkloadAccessChecker
                 ->exists();
     }
 }
+ 
