@@ -123,7 +123,7 @@ class HandleInertiaRequests extends Middleware
 
                 if ($isSuperAdmin) {
                     // Jika Superadmin belum di-assign menu spesifik, muat seluruh menu aktif secara dinamis dari DB
-                    if (empty($menus) && method_exists($user, 'getAllActiveMenus')) {
+                    if (empty($menus)) {
                         $menus = $user->getAllActiveMenus();
                     }
                     // '*' artinya memiliki semua hak akses
