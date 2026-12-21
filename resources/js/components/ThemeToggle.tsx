@@ -29,7 +29,7 @@ export function ThemeToggle() {
                 <Button
                     variant="ghost"
                     size="icon"
-                    className="h-9 w-9"
+                    className="h-11 w-11 sm:h-9 sm:w-9"
                     title={t('Theme')}
                     aria-label={t('Theme')}
                 >

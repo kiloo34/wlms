@@ -24,7 +24,7 @@ Route::inertia('/', 'landing')->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', DashboardPageController::class)->name('dashboard');
-    Route::inertia('/workspaces', 'Workspaces/Index')->name('workspaces.index');
+    Route::inertia('/workspaces', 'Workspaces/Index')->middleware('can:workspaces.view')->name('workspaces.index');
     Route::get('/workspaces/{workspace_id}/issues', WorkspaceIssuesPageController::class)->name('workspaces.issues');
 
     // Placeholder routes untuk fitur yang belum di-build UI-nya (DRY Principle)
@@ -33,11 +33,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/issues', GlobalIssuesPageController::class)->name('issues.index');
     Route::inertia('/chat', 'Chat/Index')->name('chat.index');
     // Laporan seluruh project (1 layar, bisa diekspor gambar) + rekap owner.
-    Route::inertia('/reports/projects', 'Reports/Projects')->name('reports.projects');
+    Route::inertia('/reports/projects', 'Reports/Projects')->middleware('can:reports.view')->name('reports.projects');
     Route::get('/users', fn () => redirect('/settings/rbac'))->name('users.index');
 
     // Modul Katalog Dashboard Tableau (pencatatan dashboard existing & baru)
-    Route::get('/dashboards', [TableauDashboardController::class, 'index'])->name('dashboards.index');
+    Route::get('/dashboards', [TableauDashboardController::class, 'index'])->middleware('can:dashboards.view')->name('dashboards.index');
     Route::post('/dashboards', [TableauDashboardController::class, 'store'])->middleware('can:dashboards.create')->name('dashboards.store');
     Route::put('/dashboards/{id}', [TableauDashboardController::class, 'update'])->middleware('can:dashboards.edit')->name('dashboards.update');
     Route::delete('/dashboards/{id}', [TableauDashboardController::class, 'destroy'])->middleware('can:dashboards.delete')->name('dashboards.destroy');

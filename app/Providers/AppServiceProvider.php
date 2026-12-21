@@ -92,6 +92,17 @@ class AppServiceProvider extends ServiceProvider
             });
         }
 
+        Gate::define('workspaces.view', function (Authenticatable $user): bool {
+            $userId = $user->getAuthIdentifier();
+            if (! is_int($userId) && ! is_string($userId)) {
+                return false;
+            }
+
+            return WorkloadAccessChecker::isSuperAdmin($userId)
+                || WorkloadAccessChecker::hasPermissionInAnyScope($userId, ['workspaces:view', 'projects:view'])
+                || WorkloadAccessChecker::hasAnyWorkspaceOrProjectMembership($userId);
+        });
+
         RateLimiter::for('api', function (Request $request) {
             if (app()->environment('local', 'testing')) {
                 return Limit::none();

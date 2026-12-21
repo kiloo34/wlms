@@ -182,6 +182,26 @@ it('scopes sla aging report by workspace access and validates parameters', funct
 
     $outsider = UserModel::factory()->create();
 
+    // Tanpa permission reports:view, outsider langsung ditolak 403
+    actingAs($outsider)
+        ->getJson('/api/reports/sla-aging')
+        ->assertForbidden();
+
+    // Dengan permission reports:view tapi bukan anggota workspace, data tetap kosong
+    $reportRoleId = (string) Str::uuid();
+    $reportPermId = DB::table('permissions')->where('name', 'reports:view')->value('id') ?? (string) Str::uuid();
+    DB::table('permissions')->insertOrIgnore([
+        'id' => $reportPermId,
+        'name' => 'reports:view',
+        'description' => 'View reports',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+    DB::table('roles')->insert(['id' => $reportRoleId, 'name' => 'SLA Viewer Test', 'scope' => 'GLOBAL', 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('role_permissions')->insert(['role_id' => $reportRoleId, 'permission_id' => $reportPermId]);
+    DB::table('user_roles')->insert(['id' => (string) Str::uuid(), 'user_id' => $outsider->id, 'role_id' => $reportRoleId, 'context_type' => 'GLOBAL', 'created_at' => now(), 'updated_at' => now()]);
+    $outsider->refresh();
+
     actingAs($outsider)
         ->getJson('/api/reports/sla-aging')
         ->assertOk()

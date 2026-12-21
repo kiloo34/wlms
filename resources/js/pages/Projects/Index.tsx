@@ -1,4 +1,4 @@
-import { Head, usePage, router } from '@inertiajs/react';
+import { Head, Link, usePage, router } from '@inertiajs/react';
 import { ProjectsManager } from '@/modules/Workload/Projects/components/ProjectsManager';
 import { useGetWorkspaces } from '@/modules/Workload/Workspaces/hooks/useWorkspaces';
 import { useGetProjects } from '@/modules/Workload/Projects/hooks/useProjects';
@@ -12,6 +12,7 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Combobox } from '@/components/ui/combobox';
 import { index as projectsIndex } from '@/routes/projects';
 import { index as workspacesIndex } from '@/routes/workspaces';
 import { WorkspaceMembersDialog } from '@/modules/Workload/Workspaces/components/WorkspaceMembersDialog';
@@ -160,46 +161,86 @@ export default function ProjectsIndex() {
         }
     };
 
+    const handleWorkspaceChange = (nextWorkspaceId: string) => {
+        if (!nextWorkspaceId || nextWorkspaceId === workspaceId) return;
+        router.visit(
+            projectsIndex({
+                query: { workspace_id: nextWorkspaceId, tab: activeTab },
+            }).url,
+            {
+                preserveState: true,
+                preserveScroll: true,
+            },
+        );
+    };
+
+    const selectableWorkspaces = workspaces.filter(
+        (w: any) => w.status !== 'ARCHIVED',
+    );
+
     return (
         <>
             <Head title={t('Projects')} />
 
-            <div className="flex h-full w-full flex-col gap-6 p-6">
-                <div className="-mb-4">
+            <div className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-5 p-4 pb-24 sm:gap-6 sm:p-6 sm:pb-20">
+                <div className="-mb-2">
                     <Button
+                        asChild
                         variant="ghost"
                         size="sm"
-                        onClick={() => router.visit(workspacesIndex().url)}
-                        className="text-muted-foreground -ml-2"
+                        className="text-muted-foreground -ml-2 min-h-10 sm:min-h-8"
                     >
-                        <ArrowLeft className="mr-2 h-4 w-4" />
-                        {t('Back to Workspaces')}
+                        <Link href={workspacesIndex().url} prefetch>
+                            <ArrowLeft className="mr-2 h-4 w-4" />
+                            {t('Back to Workspaces')}
+                        </Link>
                     </Button>
                 </div>
 
-                <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-                    <div>
-                        <h1 className="text-2xl font-bold tracking-tight">
+                <div className="flex flex-col items-start justify-between gap-4 lg:flex-row lg:items-center">
+                    <div className="min-w-0">
+                        <h1 className="text-2xl font-semibold tracking-tight">
                             {t('Projects')}
                         </h1>
-                        <p className="text-muted-foreground mt-1">
+                        <div className="text-muted-foreground mt-1.5 flex flex-wrap items-center gap-2 text-sm">
                             {activeWorkspace ? (
-                                <span className="inline-flex items-center gap-1.5">
-                                    <Briefcase className="h-4 w-4" />
-                                    {t('Workspace')}:{' '}
-                                    <span className="text-foreground font-medium">
-                                        {activeWorkspace.name}
+                                <>
+                                    <span className="inline-flex items-center gap-1.5">
+                                        <Briefcase className="h-4 w-4 shrink-0" />
+                                        {t('Workspace')}:
                                     </span>
-                                </span>
+                                    {selectableWorkspaces.length > 1 ? (
+                                        <div className="w-60 max-w-full">
+                                            <Combobox
+                                                options={selectableWorkspaces.map(
+                                                    (ws: any) => ({
+                                                        value: ws.id,
+                                                        label: ws.name,
+                                                    }),
+                                                )}
+                                                value={workspaceId || ''}
+                                                onChange={handleWorkspaceChange}
+                                                disabled={isLoading}
+                                                placeholder={t(
+                                                    'Select Workspace...',
+                                                )}
+                                            />
+                                        </div>
+                                    ) : (
+                                        <span className="text-foreground font-medium">
+                                            {activeWorkspace.name}
+                                        </span>
+                                    )}
+                                </>
                             ) : (
                                 t(
                                     'Manage projects and workflow within your workspace.',
                                 )
                             )}
-                        </p>
+                        </div>
                     </div>
 
-                    <div className="flex w-full items-center gap-3 sm:w-auto">
+                    <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                         {workspaceId &&
                             activeWorkspace &&
                             hasManagePermission && (
@@ -210,15 +251,20 @@ export default function ProjectsIndex() {
                                                 ? 'secondary'
                                                 : 'outline'
                                         }
-                                        className="flex h-9 shrink-0 items-center gap-1.5 px-3"
+                                        className="flex min-h-11 flex-1 shrink-0 items-center justify-center gap-1.5 px-3 sm:min-h-9 sm:flex-initial"
                                         disabled={isTogglingSprints}
                                         onClick={handleToggleWorkspaceSprints}
+                                        aria-label={
+                                            enableSprints
+                                                ? t('Scrum Mode')
+                                                : t('Kanban Mode')
+                                        }
                                         title={t(
                                             'Toggle Scrum (Sprint) / Pure Kanban Mode untuk seluruh proyek di Workspace ini',
                                         )}
                                     >
                                         <Layers className="h-4 w-4" />
-                                        <span className="sr-only sm:not-sr-only sm:text-xs">
+                                        <span className="text-xs">
                                             {enableSprints
                                                 ? t('Scrum Mode')
                                                 : t('Kanban Mode')}
@@ -226,14 +272,17 @@ export default function ProjectsIndex() {
                                     </Button>
                                     <Button
                                         variant="outline"
-                                        className="flex h-9 shrink-0 items-center gap-2 px-3"
+                                        className="flex min-h-11 flex-1 shrink-0 items-center justify-center gap-2 px-3 sm:min-h-9 sm:flex-initial"
                                         onClick={() => setMembersOpen(true)}
+                                        aria-label={t(
+                                            'Manage Workspace Members',
+                                        )}
                                         title={t('Manage Workspace Members')}
                                     >
-                                        <span className="sr-only sm:not-sr-only sm:text-xs">
+                                        <Users className="h-4 w-4" />
+                                        <span className="text-xs">
                                             {t('Members')}
                                         </span>
-                                        <Users className="h-4 w-4" />
                                     </Button>
                                     <WorkspaceMembersDialog
                                         workspaceId={activeWorkspace.id}
@@ -259,64 +308,71 @@ export default function ProjectsIndex() {
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
-                            <Button
-                                onClick={() =>
-                                    router.visit(workspacesIndex().url)
-                                }
-                                variant="outline"
-                            >
-                                {t('Go to Workspaces Directory')}
+                            <Button asChild variant="outline">
+                                <Link href={workspacesIndex().url} prefetch>
+                                    {t('Go to Workspaces Directory')}
+                                </Link>
                             </Button>
                         </CardContent>
                     </Card>
                 ) : (
-                    <div className="space-y-6">
+                    <div className="min-w-0 space-y-5 sm:space-y-6">
                         {/* Segmented Top View Tab Switcher */}
-                        <div className="flex items-center gap-2 border-b pb-3">
+                        <div
+                            role="tablist"
+                            aria-label={t('Projects')}
+                            className="flex flex-wrap items-center gap-2 border-b pb-3"
+                        >
                             <Button
+                                role="tab"
+                                aria-selected={activeTab === 'overview'}
                                 variant={
                                     activeTab === 'overview'
                                         ? 'default'
                                         : 'ghost'
                                 }
                                 size="sm"
-                                className="h-9 gap-2 text-xs font-medium"
+                                className="min-h-10 flex-1 gap-2 text-xs font-medium sm:min-h-9 sm:flex-initial"
                                 onClick={() => handleTabChange('overview')}
                             >
-                                <FolderKanban className="h-4 w-4" />
+                                <FolderKanban className="h-4 w-4 shrink-0" />
                                 <span>{t('Overview Projects')}</span>
-                                <span className="py-0.2 bg-background/20 ml-1 rounded-full px-1.5 font-mono text-[10px]">
+                                <span className="bg-background/20 ml-0.5 rounded-full px-1.5 py-0.5 font-mono text-[10px] tabular-nums">
                                     {projects.length}
                                 </span>
                             </Button>
 
                             <Button
+                                role="tab"
+                                aria-selected={activeTab === 'tasks'}
                                 variant={
                                     activeTab === 'tasks' ? 'default' : 'ghost'
                                 }
                                 size="sm"
-                                className="h-9 gap-2 text-xs font-medium"
+                                className="min-h-10 flex-1 gap-2 text-xs font-medium sm:min-h-9 sm:flex-initial"
                                 onClick={() => handleTabChange('tasks')}
                             >
-                                <CheckSquare className="h-4 w-4" />
+                                <CheckSquare className="h-4 w-4 shrink-0" />
                                 <span>{t('All Tasks')}</span>
-                                <span className="py-0.2 bg-background/20 ml-1 rounded-full px-1.5 font-mono text-[10px]">
+                                <span className="bg-background/20 ml-0.5 rounded-full px-1.5 py-0.5 font-mono text-[10px] tabular-nums">
                                     {workspaceIssues.length}
                                 </span>
                             </Button>
 
                             {canViewAnalytics && (
                                 <Button
+                                    role="tab"
+                                    aria-selected={activeTab === 'analytics'}
                                     variant={
                                         activeTab === 'analytics'
                                             ? 'default'
                                             : 'ghost'
                                     }
                                     size="sm"
-                                    className="h-9 gap-2 text-xs font-medium"
+                                    className="min-h-10 flex-1 gap-2 text-xs font-medium sm:min-h-9 sm:flex-initial"
                                     onClick={() => handleTabChange('analytics')}
                                 >
-                                    <BarChart2 className="h-4 w-4" />
+                                    <BarChart2 className="h-4 w-4 shrink-0" />
                                     <span>{t('Analytics')}</span>
                                 </Button>
                             )}

@@ -383,20 +383,20 @@ export default function ProjectReport() {
         <>
             <Head title={t('Project Report')} />
 
-            <div className="flex h-full w-full flex-col gap-4 p-4 md:p-6">
+            <div className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-5 p-4 pb-24 sm:gap-6 sm:p-6 sm:pb-20">
                 <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                    <div>
-                        <h1 className="text-2xl font-bold tracking-tight">
+                    <div className="min-w-0">
+                        <h1 className="text-2xl font-semibold tracking-tight">
                             {t('Project Report')}
                         </h1>
-                        <p className="text-muted-foreground text-sm">
+                        <p className="text-muted-foreground mt-1 text-sm">
                             {t(
                                 'All projects, owners, and remaining time on one screen.',
                             )}
                         </p>
                     </div>
-                    <div className="flex flex-wrap items-center gap-3">
-                        <div className="w-56">
+                    <div className="flex w-full flex-wrap items-center gap-3 lg:w-auto">
+                        <div className="w-full sm:w-56">
                             <Combobox
                                 options={workspaceOptions}
                                 value={workspaceId}
@@ -404,7 +404,7 @@ export default function ProjectReport() {
                                 placeholder={t('Filter workspace...')}
                             />
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex min-h-11 items-center gap-2 sm:min-h-9">
                             <Switch
                                 id="include_archived"
                                 checked={includeArchived}
@@ -420,7 +420,10 @@ export default function ProjectReport() {
                         {canExport && (
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                    <Button variant="outline">
+                                    <Button
+                                        variant="outline"
+                                        className="min-h-11 flex-1 sm:min-h-9 sm:flex-initial"
+                                    >
                                         <Download className="mr-2 h-4 w-4" />
                                         {t('Export')}
                                     </Button>
@@ -451,6 +454,7 @@ export default function ProjectReport() {
                             <Button
                                 onClick={handleExport}
                                 disabled={isExporting || isLoading || !data}
+                                className="min-h-11 flex-1 sm:min-h-9 sm:flex-initial"
                             >
                                 {isExporting ? (
                                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />

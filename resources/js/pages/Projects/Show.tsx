@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Head, router } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, Download, FileSpreadsheet, FileText } from 'lucide-react';
 import axios from 'axios';
 import { IssuesManager } from '@/modules/Workload/Issues/components/IssuesManager';
@@ -75,17 +75,14 @@ export default function ProjectShow({ project, lookups }: ProjectShowProps) {
 
     const titleSizeClass =
         iconSize === 'sm'
-            ? 'text-xl font-bold tracking-tight'
+            ? 'text-xl font-semibold tracking-tight'
             : iconSize === 'lg'
-              ? 'text-3xl font-extrabold tracking-tight'
-              : 'text-2xl font-bold tracking-tight';
+              ? 'text-3xl font-semibold tracking-tight'
+              : 'text-2xl font-semibold tracking-tight';
 
-    const handleBack = () => {
-        router.visit(
-            projectsIndex({ query: { workspace_id: project.workspace_id } })
-                .url,
-        );
-    };
+    const backToProjectsUrl = projectsIndex({
+        query: { workspace_id: project.workspace_id },
+    }).url;
 
     const currentPriority = lookups.priorities?.find(
         (p) => p.id === project.priority_id,
@@ -129,29 +126,33 @@ export default function ProjectShow({ project, lookups }: ProjectShowProps) {
         <>
             <Head title={`Project: ${project.name}`} />
 
-            <div className="flex h-full w-full flex-col gap-4 p-6">
+            <div className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-4 p-4 pb-24 sm:p-6 sm:pb-20">
                 <div>
                     <Button
+                        asChild
                         variant="ghost"
                         size="sm"
-                        onClick={handleBack}
-                        className="text-muted-foreground -ml-2"
+                        className="text-muted-foreground -ml-2 min-h-10 sm:min-h-8"
                     >
-                        <ArrowLeft className="mr-2 h-4 w-4" />
-                        {t('Back to Projects')}
+                        <Link href={backToProjectsUrl} prefetch>
+                            <ArrowLeft className="mr-2 h-4 w-4" />
+                            {t('Back to Projects')}
+                        </Link>
                     </Button>
                 </div>
 
                 <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-                    <div className="flex items-center gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
                         <div
-                            className={`flex shrink-0 items-center justify-center border font-bold ${avatarSizeClass} ${avatarColor}`}
+                            className={`flex shrink-0 items-center justify-center border font-semibold ${avatarSizeClass} ${avatarColor}`}
                         >
                             {project.name.charAt(0).toUpperCase()}
                         </div>
-                        <div>
-                            <h1 className={titleSizeClass}>{project.name}</h1>
-                            <div className="mt-1 flex items-center gap-3">
+                        <div className="min-w-0">
+                            <h1 className={`truncate ${titleSizeClass}`}>
+                                {project.name}
+                            </h1>
+                            <div className="mt-1 flex flex-wrap items-center gap-2.5">
                                 <p className="text-muted-foreground font-mono text-xs">
                                     Key: {project.key}
                                 </p>
@@ -171,7 +172,7 @@ export default function ProjectShow({ project, lookups }: ProjectShowProps) {
                             <Button
                                 variant="outline"
                                 size="sm"
-                                className="h-9 shrink-0 gap-1.5 text-xs"
+                                className="min-h-11 w-full shrink-0 gap-1.5 text-xs sm:min-h-9 sm:w-auto"
                                 disabled={isExporting}
                             >
                                 <Download className="h-3.5 w-3.5" />
