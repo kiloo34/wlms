@@ -55,6 +55,7 @@ class HandleInertiaRequests extends Middleware
 
         $menus = [];
         $permissions = [];
+        $scopedPermissions = [];
         $roles = [];
 
         if ($user) {
@@ -62,12 +63,13 @@ class HandleInertiaRequests extends Middleware
             $userVer = (int) Cache::get("auth:perm:u_ver:{$user->id}", 0);
             $cacheKey = "auth:perm:v2:{$user->id}:g{$globalVer}:u{$userVer}";
 
-            /** @var array{menus: array<int, array<string, mixed>>, permissions: array<int, string>, roles: array<int, string>} $authz */
+            /** @var array{menus: array<int, array<string, mixed>>, permissions: array<int, string>, scoped_permissions?: array<string, array<int, string>>, roles: array<int, string>} $authz */
             $authz = Cache::flexible($cacheKey, [300, 600], function () use ($user): array {
                 $user->loadMissing(['userRoles.role.permissions', 'userRoles.role.menus']);
 
                 $uniqueMenus = [];
                 $permissions = [];
+                $scopedPermissions = [];
                 $roles = [];
 
                 foreach ($user->userRoles as $userRole) {
@@ -76,20 +78,29 @@ class HandleInertiaRequests extends Middleware
                             || strtoupper((string) $userRole->context_type) === 'GLOBAL'
                             || $userRole->context_id === null;
 
-                        if ($isGlobal) {
-                            foreach ($userRole->role->permissions as $perm) {
-                                $permissions[] = $perm->name;
-                                // Implied permissions untuk frontend
-                                if (str_ends_with($perm->name, ':manage')) {
-                                    $module = explode(':', $perm->name)[0];
-                                    $permissions[] = "{$module}:view";
-                                    $permissions[] = "{$module}:create";
-                                    $permissions[] = "{$module}:edit";
-                                    $permissions[] = "{$module}:assign";
-                                    $permissions[] = "{$module}:delete";
-                                }
+                        $expandedRolePerms = [];
+                        foreach ($userRole->role->permissions as $perm) {
+                            $expandedRolePerms[] = $perm->name;
+                            // Implied permissions untuk frontend
+                            if (str_ends_with($perm->name, ':manage')) {
+                                $module = explode(':', $perm->name)[0];
+                                $expandedRolePerms[] = "{$module}:view";
+                                $expandedRolePerms[] = "{$module}:create";
+                                $expandedRolePerms[] = "{$module}:edit";
+                                $expandedRolePerms[] = "{$module}:assign";
+                                $expandedRolePerms[] = "{$module}:delete";
                             }
+                        }
+
+                        if ($isGlobal) {
+                            array_push($permissions, ...$expandedRolePerms);
                             $roles[] = $userRole->role->name;
+                        } else {
+                            $scopeKey = strtoupper((string) $userRole->context_type).':'.$userRole->context_id;
+                            $scopedPermissions[$scopeKey] = array_values(array_unique(array_merge(
+                                $scopedPermissions[$scopeKey] ?? [],
+                                $expandedRolePerms,
+                            )));
                         }
 
                         foreach ($userRole->role->menus as $menu) {
@@ -133,12 +144,14 @@ class HandleInertiaRequests extends Middleware
                 return [
                     'menus' => $menus,
                     'permissions' => $permissions,
+                    'scoped_permissions' => $scopedPermissions,
                     'roles' => $roles,
                 ];
             });
 
             $menus = $authz['menus'];
             $permissions = $authz['permissions'];
+            $scopedPermissions = $authz['scoped_permissions'] ?? [];
             $roles = $authz['roles'];
 
             $user->loadMissing(['orgUnit.level', 'orgUnit.lineage.level']);
@@ -152,6 +165,7 @@ class HandleInertiaRequests extends Middleware
                 'user' => $user ? array_merge($user->toArray(), [
                     'menus' => $menus,
                     'permissions' => array_values($permissions),
+                    'scoped_permissions' => $scopedPermissions,
                     'roles' => array_values($roles),
                 ]) : null,
             ],
