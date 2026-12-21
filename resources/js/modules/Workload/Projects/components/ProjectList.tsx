@@ -162,19 +162,19 @@ export function ProjectList({
 
     return (
         <div className="space-y-4">
-            <div className="flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:items-center">
-                <div className="flex flex-1 items-center gap-2">
+            <div className="bg-card flex flex-col items-stretch justify-between gap-3 rounded-xl border p-3.5 shadow-xs sm:flex-row sm:flex-wrap sm:items-center sm:p-4">
+                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                     <div className="relative w-full sm:w-72">
-                        <Search className="text-muted-foreground absolute top-2.5 left-2.5 h-4 w-4" />
+                        <Search className="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
                         <Input
                             type="search"
                             placeholder={t('Search projects...')}
-                            className="pl-8"
+                            className="h-11 pl-9 text-base sm:h-9 sm:text-sm"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                         />
                     </div>
-                    <div className="w-44 shrink-0">
+                    <div className="w-full shrink-0 sm:w-44">
                         <Combobox
                             options={priorityOptions}
                             value={priorityFilter}
@@ -184,15 +184,21 @@ export function ProjectList({
                     </div>
                 </div>
 
-                <div className="flex shrink-0 items-center justify-end gap-2">
-                    <div className="bg-muted/40 flex items-center rounded-md border p-0.5">
+                <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 sm:justify-end">
+                    <div
+                        className="bg-muted/40 flex items-center rounded-md border p-0.5"
+                        role="group"
+                        aria-label={t('View mode')}
+                    >
                         <Button
                             variant={
                                 viewMode === 'grid' ? 'secondary' : 'ghost'
                             }
                             size="sm"
-                            className="h-8 px-2.5"
+                            className="min-h-10 min-w-10 px-2.5 sm:min-h-8 sm:min-w-8"
                             onClick={() => handleViewModeChange('grid')}
+                            aria-label={t('Grid View')}
+                            aria-pressed={viewMode === 'grid'}
                             title={t('Grid View')}
                         >
                             <LayoutGrid className="h-4 w-4" />
@@ -202,8 +208,10 @@ export function ProjectList({
                                 viewMode === 'table' ? 'secondary' : 'ghost'
                             }
                             size="sm"
-                            className="h-8 px-2.5"
+                            className="min-h-10 min-w-10 px-2.5 sm:min-h-8 sm:min-w-8"
                             onClick={() => handleViewModeChange('table')}
+                            aria-label={t('Table View')}
+                            aria-pressed={viewMode === 'table'}
                             title={t('Table View')}
                         >
                             <List className="h-4 w-4" />
@@ -211,7 +219,11 @@ export function ProjectList({
                     </div>
 
                     {allowCreate && (
-                        <Button onClick={onCreate} size="sm" className="h-9">
+                        <Button
+                            onClick={onCreate}
+                            size="sm"
+                            className="min-h-11 flex-1 sm:min-h-9 sm:flex-initial"
+                        >
                             <Plus className="mr-2 h-4 w-4" />
                             {t('Create Project')}
                         </Button>
