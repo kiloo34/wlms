@@ -36,6 +36,12 @@ import { useTranslate } from '@/hooks/useTranslate';
 
 type PageProps = {
     auth: Auth;
+    available_locales?: Record<string, string>;
+};
+
+const FALLBACK_LOCALES: Record<string, string> = {
+    en: 'English',
+    id: 'Indonesia',
 };
 
 export default function Profile({
@@ -45,8 +51,12 @@ export default function Profile({
     mustVerifyEmail: boolean;
     status?: string;
 }) {
-    const { auth } = usePage<PageProps>().props;
+    const { auth, available_locales } = usePage<PageProps>().props;
     const user = auth.user as any;
+    const availableLocales =
+        available_locales && Object.keys(available_locales).length > 0
+            ? available_locales
+            : FALLBACK_LOCALES;
 
     const [locale, setLocale] = useState(user.locale || 'en');
     const { t } = useTranslate();
@@ -64,9 +74,9 @@ export default function Profile({
         <>
             <Head title={t('Profile settings')} />
 
-            <div className="max-w-4xl space-y-8">
-                <Card>
-                    <CardHeader>
+            <div className="space-y-6">
+                <Card className="gap-0 overflow-hidden">
+                    <CardHeader className="border-b p-5 sm:p-6">
                         <CardTitle>{t('Profile Information')}</CardTitle>
                         <CardDescription>
                             {t("Update your account's profile information.")}
@@ -79,15 +89,15 @@ export default function Profile({
                     >
                         {({ processing, errors }) => (
                             <>
-                                <CardContent className="space-y-6">
-                                    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                                <CardContent className="space-y-5 p-5 sm:p-6">
+                                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                                         <div className="space-y-2">
                                             <Label htmlFor="name">
                                                 {t('Name')}
                                             </Label>
                                             <Input
                                                 id="name"
-                                                className="w-full"
+                                                className="h-11 w-full text-base sm:h-10 sm:text-sm"
                                                 defaultValue={user.name}
                                                 name="name"
                                                 required
@@ -106,7 +116,7 @@ export default function Profile({
                                             <Input
                                                 id="email"
                                                 type="email"
-                                                className="w-full"
+                                                className="h-11 w-full text-base sm:h-10 sm:text-sm"
                                                 defaultValue={user.email}
                                                 name="email"
                                                 required
@@ -125,7 +135,7 @@ export default function Profile({
                                             <Input
                                                 id="employee_id"
                                                 type="text"
-                                                className="w-full"
+                                                className="h-11 w-full text-base sm:h-10 sm:text-sm"
                                                 defaultValue={
                                                     user.employee_id || ''
                                                 }
@@ -147,7 +157,7 @@ export default function Profile({
                                             <Input
                                                 id="phone"
                                                 type="tel"
-                                                className="w-full"
+                                                className="h-11 w-full text-base sm:h-10 sm:text-sm"
                                                 defaultValue={user.phone || ''}
                                                 name="phone"
                                                 placeholder="+62 812..."
@@ -166,7 +176,7 @@ export default function Profile({
                                                 value={locale}
                                                 onValueChange={setLocale}
                                             >
-                                                <SelectTrigger className="w-full">
+                                                <SelectTrigger className="h-11 w-full text-base sm:h-10 sm:text-sm">
                                                     <SelectValue
                                                         placeholder={t(
                                                             'Select Language',
@@ -174,12 +184,16 @@ export default function Profile({
                                                     />
                                                 </SelectTrigger>
                                                 <SelectContent>
-                                                    <SelectItem value="en">
-                                                        {t('English (US)')}
-                                                    </SelectItem>
-                                                    <SelectItem value="id">
-                                                        {t('Bahasa Indonesia')}
-                                                    </SelectItem>
+                                                    {Object.entries(
+                                                        availableLocales,
+                                                    ).map(([code, label]) => (
+                                                        <SelectItem
+                                                            key={code}
+                                                            value={code}
+                                                        >
+                                                            {label}
+                                                        </SelectItem>
+                                                    ))}
                                                 </SelectContent>
                                             </Select>
                                             <input
@@ -196,7 +210,7 @@ export default function Profile({
                                             <Input
                                                 id="status"
                                                 disabled
-                                                className="bg-muted/50 w-full"
+                                                className="bg-muted/50 h-11 w-full text-base sm:h-10 sm:text-sm"
                                                 defaultValue={t(
                                                     user.status || 'ACTIVE',
                                                 )}

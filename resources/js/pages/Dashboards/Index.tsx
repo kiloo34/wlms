@@ -206,22 +206,25 @@ export default function DashboardCatalogIndex({
         <>
             <Head title={t('Dashboard Catalog')} />
 
-            <div className="flex h-full w-full flex-col gap-6 p-6">
+            <div className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-5 p-4 pb-24 sm:gap-6 sm:p-6 sm:pb-20">
                 {/* Header */}
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                    <div>
-                        <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
-                            <Gauge className="size-6 text-blue-600 dark:text-blue-400" />
+                    <div className="min-w-0">
+                        <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
+                            <Gauge className="size-6 shrink-0 text-blue-600 dark:text-blue-400" />
                             {t('Dashboard Catalog')}
                         </h1>
-                        <p className="text-muted-foreground mt-1 max-w-2xl">
+                        <p className="text-muted-foreground mt-1 max-w-2xl text-sm">
                             {t(
                                 'Record every Tableau dashboard here before it is published: name, project, mapping, permissions and owner.',
                             )}
                         </p>
                     </div>
                     {can.create && (
-                        <Button onClick={openCreate}>
+                        <Button
+                            onClick={openCreate}
+                            className="min-h-11 w-full shrink-0 sm:min-h-9 sm:w-auto"
+                        >
                             <Plus className="size-4" />
                             {t('Register Dashboard')}
                         </Button>
@@ -274,7 +277,7 @@ export default function DashboardCatalogIndex({
                 </div>
 
                 {/* Toolbar */}
-                <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+                <div className="bg-card flex flex-col gap-3 rounded-xl border p-3.5 shadow-xs sm:p-4 lg:flex-row lg:items-center">
                     <div className="relative flex-1">
                         <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
                         <Input
@@ -284,7 +287,7 @@ export default function DashboardCatalogIndex({
                                 setPage(1);
                             }}
                             placeholder={t('Search dashboards...')}
-                            className="pl-9"
+                            className="h-11 pl-9 text-base sm:h-9 sm:text-sm"
                         />
                     </div>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:flex">
@@ -295,7 +298,7 @@ export default function DashboardCatalogIndex({
                                 setPage(1);
                             }}
                         >
-                            <SelectTrigger className="lg:w-56">
+                            <SelectTrigger className="h-11 text-base sm:h-9 sm:text-sm lg:w-56">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>

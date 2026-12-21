@@ -17,10 +17,10 @@ export default function Appearance() {
         <>
             <Head title={t('Appearance settings')} />
 
-            <div className="space-y-8">
+            <div className="space-y-6">
                 {/* Theme Mode Card */}
-                <Card>
-                    <CardHeader className="border-border border-b pb-6">
+                <Card className="gap-0 overflow-hidden">
+                    <CardHeader className="border-border border-b p-5 sm:p-6">
                         <CardTitle>{t('Theme Mode')}</CardTitle>
                         <CardDescription>
                             {t(
@@ -29,14 +29,14 @@ export default function Appearance() {
                         </CardDescription>
                     </CardHeader>
 
-                    <CardContent className="max-w-2xl pt-6">
+                    <CardContent className="max-w-2xl p-5 sm:p-6">
                         <AppearanceTabs />
                     </CardContent>
                 </Card>
 
                 {/* Display Density & Icon Size Card */}
-                <Card>
-                    <CardHeader className="border-border border-b pb-6">
+                <Card className="gap-0 overflow-hidden">
+                    <CardHeader className="border-border border-b p-5 sm:p-6">
                         <CardTitle>{t('Icon & Display Size')}</CardTitle>
                         <CardDescription>
                             {t(
@@ -45,7 +45,7 @@ export default function Appearance() {
                         </CardDescription>
                     </CardHeader>
 
-                    <CardContent className="pt-6">
+                    <CardContent className="p-5 sm:p-6">
                         <IconSizeToggle />
                     </CardContent>
                 </Card>
