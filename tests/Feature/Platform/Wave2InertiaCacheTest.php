@@ -186,7 +186,7 @@ it('caches HandleInertiaRequests permissions with flexible cache and invalidates
             ->where('auth.user.permissions', ['issues:view'])
         );
 
-    $expectedKey = "auth:perm:{$targetUser->id}:g0:u0";
+    $expectedKey = "auth:perm:v2:{$targetUser->id}:g0:u0";
     expect(Cache::has($expectedKey))->toBeTrue()
         ->and(Cache::has('illuminate:cache:flexible:created:'.$expectedKey))->toBeTrue();
 

@@ -856,7 +856,7 @@
     "Project :name ends in :days days": "Project :name berakhir dalam :days hari",
     "Project :name ends today": "Project :name berakhir hari ini",
     "Project Owner": "Owner Project",
-    "Project Report": "Laporan Project",
+    "Project Report": "Laporan Proyek",
     "Projects owned": "Project yang dipegang",
     "Remaining time": "Sisa waktu",
     "Remind on the start date": "Ingatkan pada tanggal mulai",
@@ -1099,5 +1099,11 @@
     "Dropdown": "Dropdown",
     "Visible": "Tampil",
     "Off": "Nonaktif",
-    "Select all": "Pilih semua"
+    "Select all": "Pilih semua",
+    "All tasks on schedule": "Semua tugas sesuai jadwal",
+    "You have no open tasks": "Tidak ada tugas terbuka untuk Anda",
+    "Everything assigned to you is complete.": "Semua pekerjaan yang ditugaskan kepada Anda sudah selesai.",
+    "Switch back to All to see your other open tasks.": "Pilih tab Semua untuk melihat tugas terbuka lainnya.",
+    "Browse All Issues": "Buka Semua Tiket",
+    "View mode": "Mode tampilan"
 }

@@ -323,11 +323,11 @@ export const WorkspaceTasksTable: React.FC<WorkspaceTasksTableProps> = ({
                 <div className="flex flex-1 flex-wrap items-center gap-2">
                     {/* Search Input */}
                     <div className="relative w-full sm:w-64">
-                        <Search className="text-muted-foreground absolute top-2.5 left-2.5 h-4 w-4" />
+                        <Search className="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
                         <Input
                             type="search"
                             placeholder={t('Search task title or key...')}
-                            className="h-9 pl-8 text-xs"
+                            className="h-11 pl-9 text-base sm:h-9 sm:text-xs"
                             value={searchQuery}
                             onChange={(e) =>
                                 handleFilterChange(
@@ -346,7 +346,7 @@ export const WorkspaceTasksTable: React.FC<WorkspaceTasksTableProps> = ({
                                 handleFilterChange(setSelectedProject, val)
                             }
                         >
-                            <SelectTrigger className="h-9 text-xs">
+                            <SelectTrigger className="h-11 text-base sm:h-9 sm:text-xs">
                                 <div className="flex items-center gap-1.5 truncate">
                                     <FolderKanban className="text-muted-foreground h-3.5 w-3.5 shrink-0" />
                                     <SelectValue
@@ -375,7 +375,7 @@ export const WorkspaceTasksTable: React.FC<WorkspaceTasksTableProps> = ({
                                 handleFilterChange(setSelectedAssignee, val)
                             }
                         >
-                            <SelectTrigger className="h-9 text-xs">
+                            <SelectTrigger className="h-11 text-base sm:h-9 sm:text-xs">
                                 <div className="flex items-center gap-1.5 truncate">
                                     <User className="text-muted-foreground h-3.5 w-3.5 shrink-0" />
                                     <SelectValue
@@ -412,7 +412,7 @@ export const WorkspaceTasksTable: React.FC<WorkspaceTasksTableProps> = ({
                                 handleFilterChange(setStatusFilter, val)
                             }
                         >
-                            <SelectTrigger className="h-9 text-xs">
+                            <SelectTrigger className="h-11 text-base sm:h-9 sm:text-xs">
                                 <SelectValue placeholder={t('All Statuses')} />
                             </SelectTrigger>
                             <SelectContent>
@@ -434,7 +434,7 @@ export const WorkspaceTasksTable: React.FC<WorkspaceTasksTableProps> = ({
                 </div>
 
                 {/* Density Selector & Create Task Button */}
-                <div className="flex shrink-0 items-center justify-end gap-2">
+                <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
                     <div className="bg-muted/60 flex items-center gap-1.5 rounded-lg border p-1">
                         <span className="text-muted-foreground hidden px-1 text-[11px] font-medium md:inline">
                             {t('Density')}:
