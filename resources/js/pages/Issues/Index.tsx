@@ -1,4 +1,4 @@
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     Card,
     CardContent,
@@ -32,7 +32,7 @@ export default function IssuesIndex() {
     const { data: projects = [] } = useGetProjects(workspaceId || undefined);
 
     const handleWorkspaceChange = (value: string) => {
-        router.visit(`/issues?workspace_id=${value}`, {
+        router.visit(issuesIndex({ query: { workspace_id: value } }).url, {
             preserveState: true,
             preserveScroll: true,
         });
@@ -42,33 +42,35 @@ export default function IssuesIndex() {
         <>
             <Head title={t('My Tasks & Global Issues')} />
 
-            <div className="flex h-full w-full flex-col gap-6 p-6">
-                <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-                    <div>
-                        <h1 className="text-2xl font-bold tracking-tight">
+            <div className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-5 p-4 pb-24 sm:gap-6 sm:p-6 sm:pb-20">
+                <div className="flex flex-col items-start justify-between gap-4 lg:flex-row lg:items-center">
+                    <div className="min-w-0">
+                        <h1 className="text-2xl font-semibold tracking-tight">
                             {t('My Tasks & Global Issues')}
                         </h1>
-                        <p className="text-muted-foreground mt-1">
+                        <p className="text-muted-foreground mt-1 text-sm">
                             {t(
                                 'View, filter, and update tasks across your workspaces.',
                             )}
                         </p>
                     </div>
 
-                    <div className="flex w-full items-center gap-3 sm:w-auto">
-                        <span className="text-muted-foreground text-sm font-medium whitespace-nowrap">
+                    <div className="flex w-full flex-col gap-1.5 sm:w-auto sm:flex-row sm:items-center sm:gap-3">
+                        <span className="text-muted-foreground text-xs font-medium whitespace-nowrap sm:text-sm">
                             {t('Active Workspace')}:
                         </span>
-                        <Combobox
-                            options={workspaces.map((ws: any) => ({
-                                value: ws.id,
-                                label: ws.name,
-                            }))}
-                            value={workspaceId}
-                            onChange={handleWorkspaceChange}
-                            disabled={isLoading}
-                            placeholder={t('Select Workspace...')}
-                        />
+                        <div className="w-full sm:w-64">
+                            <Combobox
+                                options={workspaces.map((ws: any) => ({
+                                    value: ws.id,
+                                    label: ws.name,
+                                }))}
+                                value={workspaceId}
+                                onChange={handleWorkspaceChange}
+                                disabled={isLoading}
+                                placeholder={t('Select Workspace...')}
+                            />
+                        </div>
                     </div>
                 </div>
 
@@ -83,13 +85,10 @@ export default function IssuesIndex() {
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
-                            <Button
-                                onClick={() =>
-                                    router.visit(workspacesIndex().url)
-                                }
-                                variant="outline"
-                            >
-                                {t('Go to Workspaces Directory')}
+                            <Button asChild variant="outline">
+                                <Link href={workspacesIndex().url} prefetch>
+                                    {t('Go to Workspaces Directory')}
+                                </Link>
                             </Button>
                         </CardContent>
                     </Card>

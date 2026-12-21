@@ -21,6 +21,20 @@ beforeEach(function () {
     $this->superadmin->refresh();
 
     $this->regularUser = UserModel::factory()->create(['name' => 'Regular Member']);
+    $memberRole = RoleModel::firstOrCreate(['name' => 'Audit Regular Member'], ['id' => Str::uuid(), 'scope' => 'GLOBAL']);
+    $wsViewPermId = DB::table('permissions')->where('name', 'workspaces:view')->value('id');
+    if (! $wsViewPermId) {
+        $wsViewPermId = Str::uuid()->toString();
+        DB::table('permissions')->insert([
+            'id' => $wsViewPermId,
+            'name' => 'workspaces:view',
+            'description' => 'View workspaces',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+    DB::table('role_permissions')->insertOrIgnore(['role_id' => $memberRole->id, 'permission_id' => $wsViewPermId]);
+    UserRoleModel::create(['id' => Str::uuid(), 'user_id' => $this->regularUser->id, 'role_id' => $memberRole->id]);
 });
 
 afterEach(function () {

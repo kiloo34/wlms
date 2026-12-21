@@ -208,4 +208,28 @@ class UserModel extends Authenticatable implements PasskeyUser
 
         return $relation;
     }
+
+    /**
+     * Mengembalikan seluruh menu aktif secara dinamis dari tabel menus (fallback Superadmin).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getAllActiveMenus(): array
+    {
+        return MenuModel::query()
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->get()
+            ->map(fn (MenuModel $menu): array => [
+                'id' => $menu->id,
+                'parent_id' => $menu->parent_id,
+                'key' => $menu->key,
+                'title' => $menu->label,
+                'url' => $menu->route,
+                'icon_name' => $menu->icon,
+                'order' => $menu->sort_order ?? 0,
+            ])
+            ->values()
+            ->all();
+    }
 }
