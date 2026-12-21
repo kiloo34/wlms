@@ -46,10 +46,25 @@ function assignRoleWithPermission(UserModel $user, string $permissionName, ?stri
 
 test('user with WORKSPACE-scoped role having projects:view can access /projects and /workspaces', function () {
     $user = UserModel::factory()->create();
-    assignRoleWithPermission($user, 'projects:view', 'WORKSPACE', Str::uuid()->toString());
+    $wsId = Str::uuid()->toString();
+    assignRoleWithPermission($user, 'projects:view', 'WORKSPACE', $wsId);
 
     $this->actingAs($user)->get('/projects')->assertOk();
     $this->actingAs($user)->get('/workspaces')->assertOk();
+});
+
+test('Inertia shares WORKSPACE-scoped projects:create inside scoped_permissions without leaking globally', function () {
+    $user = UserModel::factory()->create();
+    $wsId = Str::uuid()->toString();
+    assignRoleWithPermission($user, 'projects:create', 'WORKSPACE', $wsId);
+
+    $this->actingAs($user)
+        ->get('/dashboard')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('auth.user.permissions', [])
+            ->where("auth.user.scoped_permissions.WORKSPACE:{$wsId}", ['projects:create'])
+        );
 });
 
 test('user with PROJECT-scoped role having projects:view can access /projects', function () {

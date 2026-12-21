@@ -68,9 +68,10 @@ export default function ProjectsIndex() {
 
     const { auth, lookups } = props;
     const priorities = lookups?.priorities || [];
-    const hasManagePermission = can('workspaces:manage');
-    const canManageProjects = can('projects:manage');
-    const canManageIssues = can('issues:manage');
+    const workspaceScope = workspaceId ? { workspaceId } : undefined;
+    const hasManagePermission = can('workspaces:manage', workspaceScope);
+    const canManageProjects = can('projects:manage', workspaceScope);
+    const canManageIssues = can('issues:manage', workspaceScope);
     const [membersOpen, setMembersOpen] = useState(false);
     const [enableSprints, setEnableSprints] = useState<boolean>(
         lookups?.settings?.enable_sprints !== false,
