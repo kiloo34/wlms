@@ -1,15 +1,10 @@
 {
-    "agents": [
-        "copilot",
-        "antigravity"
-    ],
+    "agents": ["copilot", "antigravity"],
     "cloud": true,
     "guidelines": true,
     "mcp": true,
     "nightwatch": true,
-    "packages": [
-        "maatwebsite/excel"
-    ],
+    "packages": ["maatwebsite/excel"],
     "sail": false,
     "skills": [
         "infer-conventions",
