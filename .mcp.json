@@ -1,0 +1,21 @@
+{
+  "servers": {
+    "laravel-boost": {
+      "command": "php",
+      "args": [
+        "artisan",
+        "boost:mcp"
+      ],
+      "tools": [
+        "*"
+      ]
+    },
+    "nightwatch": {
+      "type": "http",
+      "url": "https://nightwatch.laravel.com/mcp",
+      "tools": [
+        "*"
+      ]
+    }
+  }
+}
