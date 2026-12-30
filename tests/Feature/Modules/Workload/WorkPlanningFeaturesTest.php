@@ -338,6 +338,14 @@ test('pengingat dikirim setelah jam 08:00, sekali saja, dan sesuai tenggat', fun
     // User mematikan pengingat harian lewat pengaturannya sendiri.
     ReminderSettings::saveForUser($this->owner->id, ['daily' => ['enabled' => false]]);
     expect($service->runForUser($this->owner->id, CarbonImmutable::parse('2026-11-25 08:00', 'Asia/Jakarta')))->toBe(0);
+
+    // Batch-load forUsers() mengembalikan override user (time 08:00 tetap milik owner) dan global terbaru untuk user lain.
+    ReminderSettings::saveGlobal(['time' => '09:30']);
+    $batch = ReminderSettings::forUsers([$this->owner->id, $this->admin->id]);
+    expect($batch[$this->owner->id]['daily']['enabled'])->toBeFalse()
+        ->and($batch[$this->owner->id]['time'])->toBe('08:00')
+        ->and($batch[$this->admin->id]['daily']['enabled'])->toBeTrue()
+        ->and($batch[$this->admin->id]['time'])->toBe('09:30');
 });
 
 test('pengaturan pengingat per user dan default organisasi lewat API', function () {

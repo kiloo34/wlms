@@ -70,6 +70,9 @@ final class ImportWorkloadController extends Controller
                 (string) $validated['type'],
             );
 
+            // Tandai cache agar watchdog imports:fail-stale hanya query DB saat ada import baru.
+            Cache::put('imports:recent', true, now()->addHours(2));
+
             if ($validated['type'] === 'projects') {
                 ImportProjectsJob::dispatch($filePath, (string) $validated['workspace_id'], $importLogId, $disk);
             } elseif ($validated['type'] === 'issues') {
