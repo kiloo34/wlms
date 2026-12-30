@@ -130,11 +130,19 @@ test('imports:fail-stale marks stuck PENDING/PROCESSING imports as FAILED and le
         ],
     ]);
 
+    Cache::put('imports:recent', true, now()->addHours(2));
+
     Artisan::call('imports:fail-stale', ['--minutes' => 30]);
 
     expect(DB::table('import_logs')->where('id', $staleId)->value('status'))->toBe('FAILED')
         ->and(DB::table('import_logs')->where('id', $freshId)->value('status'))->toBe('PENDING')
-        ->and(DB::table('import_logs')->where('id', $completedId)->value('status'))->toBe('COMPLETED');
+        ->and(DB::table('import_logs')->where('id', $completedId)->value('status'))->toBe('COMPLETED')
+        ->and(Cache::has('imports:recent'))->toBeTrue();
+
+    // Setelah tidak ada import PENDING/PROCESSING, penanda cache otomatis dibersihkan.
+    DB::table('import_logs')->where('id', $freshId)->update(['status' => 'COMPLETED']);
+    Artisan::call('imports:fail-stale', ['--minutes' => 30]);
+    expect(Cache::has('imports:recent'))->toBeFalse();
 });
 
 test('access-logs:prune deletes logs older than retention days and preserves recent logs', function () {
