@@ -10,7 +10,7 @@ use Illuminate\Console\Command;
 /**
  * Kirim pengingat pekerjaan sesuai jadwal tiap tipe (harian 08:00, mingguan Senin,
  * bulanan tgl 1 & 15, tahunan 1 Nov, project/insidentil menjelang tenggat).
- * Dijadwalkan tiap 15 menit di routes/console.php; aman dijalankan berulang.
+ * Dijadwalkan pukul 08:00, 13:00, dan 18:00 WIB di routes/console.php; aman dijalankan berulang.
  */
 final class SendWorkRemindersCommand extends Command
 {

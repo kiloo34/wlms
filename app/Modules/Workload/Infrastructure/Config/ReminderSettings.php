@@ -6,6 +6,7 @@ namespace App\Modules\Workload\Infrastructure\Config;
 
 use Carbon\CarbonImmutable;
 use DateTimeZone;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -19,6 +20,8 @@ use Illuminate\Support\Facades\DB;
 final class ReminderSettings
 {
     public const GLOBAL_KEY = 'workload.reminders';
+
+    private const GLOBAL_CACHE_KEY = 'settings:workload.reminders';
 
     public const DEFAULTS = [
         'timezone' => 'Asia/Jakarta',
@@ -47,7 +50,53 @@ final class ReminderSettings
      */
     public static function global(): array
     {
-        return self::normalize(self::merge(self::DEFAULTS, self::read(self::GLOBAL_KEY)));
+        /** @var array<string, mixed> $value */
+        $value = Cache::remember(
+            self::GLOBAL_CACHE_KEY,
+            now()->addHours(6),
+            fn (): array => self::normalize(self::merge(self::DEFAULTS, self::read(self::GLOBAL_KEY))),
+        );
+
+        return $value;
+    }
+
+    /**
+     * Konfigurasi efektif untuk banyak user sekaligus (1 query batch override + cached global).
+     *
+     * @param  list<int>  $userIds
+     * @return array<int, array<string, mixed>>
+     */
+    public static function forUsers(array $userIds): array
+    {
+        $global = self::global();
+        if ($userIds === []) {
+            return [];
+        }
+
+        $keysByUser = [];
+        foreach ($userIds as $userId) {
+            $keysByUser[$userId] = self::userKey($userId);
+        }
+
+        $rawOverrides = DB::table('settings')
+            ->whereIn('key', array_values($keysByUser))
+            ->pluck('value', 'key');
+
+        $resolved = [];
+        foreach ($keysByUser as $userId => $key) {
+            $raw = $rawOverrides[$key] ?? null;
+            $override = [];
+            if ($raw !== null) {
+                $decoded = is_string($raw) ? json_decode($raw, true) : $raw;
+                $override = is_array($decoded) ? $decoded : [];
+            }
+
+            $effective = self::normalize(self::merge($global, $override));
+            $effective['timezone'] = $global['timezone'];
+            $resolved[$userId] = $effective;
+        }
+
+        return $resolved;
     }
 
     /**
@@ -94,6 +143,7 @@ final class ReminderSettings
     {
         $value = self::normalize(self::merge(self::global(), $data));
         self::write(self::GLOBAL_KEY, $value, 'workload');
+        Cache::forget(self::GLOBAL_CACHE_KEY);
 
         return $value;
     }

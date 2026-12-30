@@ -91,12 +91,18 @@ final class WorkReminderService
         $userIds = DB::table('users')
             ->whereIn('id', $assignees->merge($leads)->map(fn ($id): int => (int) $id)->unique()->values()->all())
             ->where('status', 'ACTIVE')
-            ->pluck('id');
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->values()
+            ->all();
+
+        // Batch-load konfigurasi semua user aktif (2 query total, bukan 2N).
+        $configsByUser = ReminderSettings::forUsers(array_values($userIds));
 
         $sent = 0;
         foreach ($userIds as $userId) {
             try {
-                $sent += $this->runForUser((int) $userId, $now);
+                $sent += $this->runForUser($userId, $now, $configsByUser[$userId] ?? null);
             } catch (Throwable $e) {
                 Log::warning('Work reminder failed', ['user_id' => $userId, 'error' => $e->getMessage()]);
             }
@@ -106,11 +112,12 @@ final class WorkReminderService
     }
 
     /**
+     * @param  array<string, mixed>|null  $resolvedConfig
      * @return int jumlah notifikasi yang dibuat
      */
-    public function runForUser(int $userId, ?CarbonImmutable $now = null): int
+    public function runForUser(int $userId, ?CarbonImmutable $now = null, ?array $resolvedConfig = null): int
     {
-        $config = ReminderSettings::forUser($userId);
+        $config = $resolvedConfig ?? ReminderSettings::forUser($userId);
         $now = ($now ?? CarbonImmutable::now())->setTimezone((string) $config['timezone']);
 
         [$hour, $minute] = array_map('intval', explode(':', (string) $config['time']));
